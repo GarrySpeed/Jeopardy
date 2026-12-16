@@ -420,8 +420,8 @@ async function hentMeg() {
     $("tavle-adresse").textContent = adresse;
     $("del-boks").classList.remove("skjult");
     $("innlogget-som").textContent = "Logget inn som " + meg.bruker + (meg.admin ? " (administrator)" : "");
-    $("vis-media").classList.toggle("skjult", !meg.admin);
-    $("rediger-knapp").classList.toggle("skjult", !meg.admin);
+    $("vis-media").classList.remove("skjult");
+    $("rediger-knapp").classList.remove("skjult");
     $("kopier").onclick = async () => {
       try { await navigator.clipboard.writeText(adresse); $("kopier").textContent = "✔ Kopiert"; }
       catch { prompt("Kopier adressen:", adresse); }

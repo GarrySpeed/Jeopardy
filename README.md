@@ -53,9 +53,12 @@ Siden ser ut som spillbrettet:
 - **Hver bruker har sin egen tavle** for publikum: `/t/<brukernavn>`. Adressen vises på startsiden til spillet, med en knapp for å kopiere den.
   Tavlen oppdateres med en gang. Svaret vises først når spillederen trykker **Vis svar**.
   I «bit for bit» ser publikum de samme bitene som spillederen. Musikken spilles bare hos spillederen.
-- **Spørsmålene er felles.** Bare administratoren kan endre dem. Administratoren logger inn via lenken **Administrator** på innloggingssiden med `PASSORD`.
-  På redigeringssiden viser **👥 Brukere** alle kontoene. Der kan administratoren åpne tavlene og slette kontoer.
-- Alle som har en konto, kan se svarene i sitt eget spill. Gi derfor ikke publikum konto hvis svarene skal være hemmelige.
+- **Hver bruker har egne spørsmål.** En ny bruker får en kopi av standardspørsmålene og kan endre dem på **✏️ Rediger**.
+  Endringene påvirker ikke andre brukere. Knappen **↺ Hent standardspørsmålene** erstatter brukerens spørsmål med standardspørsmålene.
+- **Opplastede bilder og lydfiler** lagres per bruker. Hver bruker har plass til 100 MB (`KVOTE_MB`).
+- **Administratoren** logger inn via lenken **Administrator** på innloggingssiden med `PASSORD`.
+  Administratoren endrer **standardspørsmålene** som nye brukere starter med. Brukere som allerede har en konto, beholder sine egne spørsmål.
+  **👥 Brukere** viser alle kontoene. Der kan administratoren åpne tavlene og slette kontoer.
 - Lokalt (uten `PASSORD`) har alle tilgang til redigeringssiden.
 
 ## Legg spillet ut på Railway
@@ -75,7 +78,8 @@ Innholdet du har lagret på Railway (på lagringsdisken), blir ikke overskrevet.
 ### Miljøvariabler
 | Navn | Betydning |
 |---|---|
-| `PASSORD` | Administratorpassordet for å endre spørsmålene. Uten passord kan ingen endre spørsmålene på Railway. |
+| `PASSORD` | Administratorpassordet for å endre standardspørsmålene og se brukerne. |
 | `MAKS_BRUKERE` | Største antall kontoer (standard 200). |
+| `KVOTE_MB` | Plass til opplastede filer per bruker, i MB (standard 100). |
 | `DATA_DIR` | Mappen for lagrede data. Sett den til stien til lagringsdisken (`/data`). |
 | `PORT` | Settes av Railway. Lokalt brukes 8080. |

@@ -1,14 +1,16 @@
 // Webserver for Jule-Jeopardy med flere brukere.
 // - Hver bruker har egen konto, egne lag og poeng, og en egen tavle for publikum (/t/<brukernavn>).
-// - Spørsmålene er felles. Bare administratoren (med PASSORD) kan endre dem.
+// - Hver bruker har egne spørsmål. Nye brukere får en kopi av standardspørsmålene.
+// - Bare administratoren (med PASSORD) kan endre standardspørsmålene.
 // - Endringer sendes til tavlene med en gang (Server-Sent Events).
 //
 // Miljøvariabler:
 //   PORT      Porten serveren lytter på (Railway setter denne selv). Standard 8080.
-//   PASSORD   Administratorpassord for å endre spørsmålene. Lokalt uten passord er redigering åpen.
+//   PASSORD   Administratorpassord for å endre standardspørsmålene og se brukerne.
 //   DATA_DIR  Mappe for lagrede data (Railway: stien til lagringsdisken, for eksempel /data).
 //   HOST      Adressen serveren lytter på. Standard 127.0.0.1 lokalt og 0.0.0.0 på Railway.
 //   MAKS_BRUKERE  Største antall kontoer. Standard 200.
+//   KVOTE_MB      Største samlede størrelse på opplastede filer per bruker. Standard 100.
 const http = require("http");
 const fs = require("fs");
 const path = require("path");
@@ -20,12 +22,14 @@ const PORT = Number(process.env.PORT) || 8080;
 const HOST = process.env.HOST || (PAA_RAILWAY ? "0.0.0.0" : "127.0.0.1");
 const PASSORD = process.env.PASSORD || "";
 const MAKS_BRUKERE = Number(process.env.MAKS_BRUKERE) || 200;
+const KVOTE = (Number(process.env.KVOTE_MB) || 100) * 1024 * 1024;
 const ROT = __dirname;
 const DATA = process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) : ROT;
 const INNHOLD = path.join(DATA, "innhold.json");
 const BRUKERE = path.join(DATA, "brukere.json");
 const OKTER = path.join(DATA, "okter.json");
 const SPILLMAPPE = path.join(DATA, "spill");
+const INNHOLDMAPPE = path.join(DATA, "innhold");
 const OPPLASTET = process.env.DATA_DIR ? path.join(DATA, "opplastet") : path.join(ROT, "media", "opplastet");
 const MAKS_FIL = 50 * 1024 * 1024;
 const OKT_DAGER = 30;
@@ -43,12 +47,13 @@ const TYPER = {
 };
 // Filer alle kan hente, filer som krever innlogget bruker, og filer bare for administrator.
 const OFFENTLIGE = new Set(["start.html", "tavle.html", "tavle.js", "logg-inn.html", "style.css"]);
-const FOR_BRUKERE = new Set(["index.html", "game.js", "questions.js"]);
-const FOR_ADMIN = new Set(["rediger.html", "rediger.js"]);
+const FOR_BRUKERE = new Set(["index.html", "game.js"]);
+const FOR_ALLE_INNLOGGEDE = new Set(["rediger.html", "rediger.js", "questions.js"]);
 
 // ---------- Oppstart av datamappen ----------
 fs.mkdirSync(OPPLASTET, { recursive: true });
 fs.mkdirSync(SPILLMAPPE, { recursive: true });
+fs.mkdirSync(INNHOLDMAPPE, { recursive: true });
 if (!fs.existsSync(INNHOLD) && fs.existsSync(path.join(ROT, "innhold.json"))) {
   fs.copyFileSync(path.join(ROT, "innhold.json"), INNHOLD);
 }
@@ -71,6 +76,17 @@ function skrivJsonFil(fil, data) {
   fs.renameSync(tmp, fil);
 }
 function spillFil(bruker) { return path.join(SPILLMAPPE, bruker + ".json"); }
+function brukerMappe(bruker) { return path.join(OPPLASTET, bruker); }
+// Spørsmålene til en bruker. Første gang lages en kopi av standardspørsmålene.
+function innholdFil(bruker) {
+  const fil = path.join(INNHOLDMAPPE, bruker + ".json");
+  if (!fs.existsSync(fil) && fs.existsSync(INNHOLD)) fs.copyFileSync(INNHOLD, fil);
+  return fil;
+}
+function mappeStorrelse(mappe) {
+  try { return fs.readdirSync(mappe).reduce((n, f) => n + fs.statSync(path.join(mappe, f)).size, 0); }
+  catch { return 0; }
+}
 
 // Brukere og økter holdes i minnet og skrives til disken ved endring.
 let brukere = lesJsonFil(BRUKERE, {});
@@ -175,12 +191,13 @@ function gyldigSpill(d) {
 
 // ---------- Tavle for publikum (uten svar) ----------
 function lagTavle(bruker) {
-  const innhold = lesJsonFil(INNHOLD, { kategorier: [] });
+  const finnesBruker = !!brukere[bruker];
+  const innhold = lesJsonFil(finnesBruker ? innholdFil(bruker) : INNHOLD, { kategorier: [] });
   const kategorier = innhold.kategorier.map((k) => ({
     navn: k.navn, undertittel: k.undertittel || "", type: k.type || "tekst",
     poeng: k.sporsmal.map((s) => s.poeng)
   }));
-  const finnes = !!brukere[bruker];
+  const finnes = finnesBruker;
   const spill = finnes ? lesJsonFil(spillFil(bruker), null) : null;
   const tom = { bruker, finnes, kategorier, startet: false, lag: [], brukt: [], aktiv: null };
   if (!spill || !gyldigSpill(spill)) return tom;
@@ -288,10 +305,44 @@ async function api(req, res, sti) {
       return;
     }
 
-    // ----- Innlogget bruker eller administrator -----
-    if (sti === "/api/innhold" && req.method === "GET") {
-      if (!bruker && !admin) return nekt("Du må logge inn.");
-      return svarJson(res, 200, lesJsonFil(INNHOLD, { kategorier: [] }));
+    // ----- Spørsmål: egne for brukeren, eller standardspørsmålene (?mal=1) for administratoren -----
+    const mal = url.searchParams.get("mal") === "1";
+    if (sti === "/api/innhold" && (req.method === "GET" || req.method === "PUT")) {
+      if (mal ? !admin : !bruker) return nekt(mal ? "Bare administratoren kan endre standardspørsmålene." : "Du må logge inn.");
+      const fil = mal ? INNHOLD : innholdFil(bruker);
+      if (req.method === "GET") return svarJson(res, 200, lesJsonFil(fil, { kategorier: [] }));
+      const data = await lesJsonKropp(req, 5 * 1024 * 1024);
+      if (!gyldigInnhold(data)) return svarJson(res, 400, { feil: "Ugyldig innhold" });
+      if (fs.existsSync(fil)) fs.copyFileSync(fil, fil + ".bak");
+      skrivJsonFil(fil, data);
+      if (!mal) sendTil(bruker);
+      return svarJson(res, 200, { ok: true });
+    }
+    if (sti === "/api/innhold/standard" && req.method === "POST") {
+      if (!bruker) return nekt("Du må logge inn.");
+      const fil = innholdFil(bruker);
+      fs.copyFileSync(fil, fil + ".bak");
+      fs.copyFileSync(INNHOLD, fil);
+      sendTil(bruker);
+      return svarJson(res, 200, { ok: true });
+    }
+    if (sti === "/api/opplasting" && req.method === "POST") {
+      if (mal ? !admin : !bruker) return nekt("Du må logge inn.");
+      const navn = url.searchParams.get("navn") || "fil";
+      const ext = path.extname(navn).toLowerCase();
+      if (!TYPER[ext] || !/^(image|audio)\//.test(TYPER[ext])) {
+        return svarJson(res, 400, { feil: "Bare bilder og lydfiler kan lastes opp." });
+      }
+      const mappe = mal ? OPPLASTET : brukerMappe(bruker);
+      const storrelse = Number(req.headers["content-length"]) || 0;
+      if (!mal && mappeStorrelse(mappe) + storrelse > KVOTE) {
+        return svarJson(res, 413, { feil: `Du har brukt opp plassen din (${KVOTE / 1024 / 1024} MB). Bruk mindre filer, eller Spotify for musikk.` });
+      }
+      const data = await lesKropp(req, MAKS_FIL);
+      fs.mkdirSync(mappe, { recursive: true });
+      const filnavn = crypto.randomBytes(8).toString("hex") + ext;   // navnet røper ikke svaret
+      fs.writeFileSync(path.join(mappe, filnavn), data);
+      return svarJson(res, 200, { fil: "media/opplastet/" + (mal ? "" : bruker + "/") + filnavn });
     }
 
     // ----- Innlogget bruker -----
@@ -310,28 +361,10 @@ async function api(req, res, sti) {
     // ----- Bare administrator -----
     if (!admin) return nekt(PASSORD ? "Bare administratoren har tilgang." : "PASSORD er ikke satt på serveren.");
 
-    if (sti === "/api/innhold" && req.method === "PUT") {
-      const data = await lesJsonKropp(req, 5 * 1024 * 1024);
-      if (!gyldigInnhold(data)) return svarJson(res, 400, { feil: "Ugyldig innhold" });
-      if (fs.existsSync(INNHOLD)) fs.copyFileSync(INNHOLD, INNHOLD + ".bak");
-      skrivJsonFil(INNHOLD, data);
-      sendTilAlle();
-      return svarJson(res, 200, { ok: true });
-    }
-    if (sti === "/api/opplasting" && req.method === "POST") {
-      const navn = url.searchParams.get("navn") || "fil";
-      const ext = path.extname(navn).toLowerCase();
-      if (!TYPER[ext] || !/^(image|audio)\//.test(TYPER[ext])) {
-        return svarJson(res, 400, { feil: "Bare bilder og lydfiler kan lastes opp." });
-      }
-      const data = await lesKropp(req, MAKS_FIL);
-      const filnavn = crypto.randomBytes(8).toString("hex") + ext;   // navnet røper ikke svaret
-      fs.writeFileSync(path.join(OPPLASTET, filnavn), data);
-      return svarJson(res, 200, { fil: "media/opplastet/" + filnavn });
-    }
     if (sti === "/api/brukere" && req.method === "GET") {
       const liste = Object.entries(brukere).map(([navn, b]) => ({
-        navn, opprettet: b.opprettet, harSpill: fs.existsSync(spillFil(navn))
+        navn, opprettet: b.opprettet, harSpill: fs.existsSync(spillFil(navn)),
+        filerMB: Math.round(mappeStorrelse(brukerMappe(navn)) / 104857.6) / 10
       })).sort((a, b) => a.navn.localeCompare(b.navn));
       return svarJson(res, 200, { brukere: liste, maks: MAKS_BRUKERE });
     }
@@ -343,6 +376,9 @@ async function api(req, res, sti) {
       for (const [t, o] of Object.entries(okter)) if (o.bruker === navn) delete okter[t];
       lagreOkter();
       fs.rmSync(spillFil(navn), { force: true });
+      fs.rmSync(path.join(INNHOLDMAPPE, navn + ".json"), { force: true });
+      fs.rmSync(path.join(INNHOLDMAPPE, navn + ".json.bak"), { force: true });
+      fs.rmSync(brukerMappe(navn), { recursive: true, force: true });
       sendTil(navn);
       return svarJson(res, 200, { ok: true });
     }
@@ -393,13 +429,13 @@ function filer(req, res, sti) {
   }
   if (OFFENTLIGE.has(navn)) return sendFil(res, path.join(ROT, navn));
   if (FOR_BRUKERE.has(navn)) {
-    if (bruker || (admin && navn === "questions.js")) return sendFil(res, path.join(ROT, navn));
+    if (bruker) return sendFil(res, path.join(ROT, navn));
     if (navn.endsWith(".html")) return videresend(res, "/logg-inn.html");
     res.writeHead(401); return res.end();
   }
-  if (FOR_ADMIN.has(navn)) {
-    if (admin) return sendFil(res, path.join(ROT, navn));
-    if (navn.endsWith(".html")) return videresend(res, "/logg-inn.html?admin=1");
+  if (FOR_ALLE_INNLOGGEDE.has(navn)) {
+    if (bruker || admin) return sendFil(res, path.join(ROT, navn));
+    if (navn.endsWith(".html")) return videresend(res, "/logg-inn.html");
     res.writeHead(401); return res.end();
   }
   res.writeHead(404);
@@ -414,7 +450,7 @@ http.createServer((req, res) => {
 }).listen(PORT, HOST, () => {
   const url = `http://localhost:${PORT}`;
   console.log(`Jule-Jeopardy kjører på ${url} (${Object.keys(brukere).length} brukere)`);
-  if (PAA_RAILWAY && !PASSORD) console.log("ADVARSEL: PASSORD er ikke satt. Ingen kan endre spørsmålene.");
+  if (PAA_RAILWAY && !PASSORD) console.log("ADVARSEL: PASSORD er ikke satt. Ingen kan endre standardspørsmålene.");
   if (PAA_RAILWAY && !process.env.DATA_DIR) console.log("ADVARSEL: DATA_DIR er ikke satt. Kontoer og spill forsvinner ved omstart.");
   if (!PAA_RAILWAY) {
     console.log("Lukk dette vinduet for å stoppe spillet.");

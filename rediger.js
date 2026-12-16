@@ -7,6 +7,11 @@ let data = { kategorier: [] };
 let ulagret = false;
 let aktivKat = -1;
 let aktivSp = null;     // { k, s, kladd }
+// MAL = administratoren redigerer standardspørsmålene som nye brukere får.
+let MAL = new URLSearchParams(location.search).has("mal");
+let meg = { bruker: null, admin: false };
+const malDel = () => (MAL ? "mal=1" : "");
+const tilInnlogging = () => { location.href = "/logg-inn.html" + (MAL ? "?admin=1" : ""); };
 
 // ---------- Hjelp ----------
 function esc(t) {
@@ -52,10 +57,28 @@ function lagSno() {
 }
 
 // ---------- Hent og lagre ----------
+async function hentMeg() {
+  try { meg = await (await fetch("/api/meg", { cache: "no-store" })).json(); } catch {}
+  if (!meg.bruker && !meg.admin) { location.href = "/logg-inn.html"; return false; }
+  if (!meg.bruker) MAL = true;        // bare administrator: rediger standardspørsmålene
+  if (!meg.admin) MAL = false;
+  $("tittel").textContent = MAL ? "🛠 Standardspørsmål" : "✏️ Mine spørsmål";
+  $("hjelp-tekst").textContent = MAL
+    ? "Dette er spørsmålene nye brukere starter med. Brukere som allerede har en konto, beholder sine egne spørsmål."
+    : "Dette er dine egne spørsmål. Endringene påvirker ikke andre brukere.";
+  $("vis-brukere").classList.toggle("skjult", !meg.admin);
+  $("til-mal").classList.toggle("skjult", !meg.admin || MAL);
+  $("til-mine").classList.toggle("skjult", !MAL || !meg.bruker);
+  $("hent-standard").classList.toggle("skjult", MAL);
+  $("til-spillet").href = meg.bruker ? "/?fortsett=1" : "/";
+  return true;
+}
+
 async function hent() {
+  if (location.protocol !== "file:" && !(await hentMeg())) return;
   try {
-    const svar = await fetch("api/innhold", { cache: "no-store" });
-    if (svar.status === 401) { location.href = "/logg-inn.html?admin=1"; return; }
+    const svar = await fetch("/api/innhold?" + malDel(), { cache: "no-store" });
+    if (svar.status === 401) { tilInnlogging(); return; }
     if (!svar.ok) throw new Error();
     data = await svar.json();
   } catch {
@@ -85,12 +108,12 @@ function hentGamleValg() {
 async function lagre() {
   settStatus("Lagrer …");
   try {
-    const svar = await fetch("api/innhold", {
+    const svar = await fetch("/api/innhold?" + malDel(), {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(data)
     });
-    if (svar.status === 401) { location.href = "/logg-inn.html?admin=1"; return; }
+    if (svar.status === 401) { tilInnlogging(); return; }
     if (!svar.ok) throw new Error((await svar.json()).feil || "Ukjent feil");
     ulagret = false;
     settStatus("✔ Lagret", "ok");
@@ -100,9 +123,9 @@ async function lagre() {
 }
 
 async function lastOpp(fil) {
-  const svar = await fetch("api/opplasting?navn=" + encodeURIComponent(fil.name), { method: "POST", body: fil });
+  const svar = await fetch("/api/opplasting?navn=" + encodeURIComponent(fil.name) + (MAL ? "&mal=1" : ""), { method: "POST", body: fil });
   const svarData = await svar.json();
-  if (svar.status === 401) throw new Error("Du er logget ut som administrator. Last siden på nytt og logg inn.");
+  if (svar.status === 401) throw new Error("Du er logget ut. Last siden på nytt og logg inn.");
   if (!svar.ok) throw new Error(svarData.feil || "Opplastingen feilet");
   return svarData.fil;
 }
@@ -290,7 +313,7 @@ async function visBrukere() {
       const rad = document.createElement("div");
       rad.className = "bruker-rad";
       rad.innerHTML = `<b>${esc(b.navn)}</b>
-        <span>${new Date(b.opprettet).toLocaleDateString("no-NO")}${b.harSpill ? " · har et spill" : ""}</span>
+        <span>${new Date(b.opprettet).toLocaleDateString("no-NO")}${b.harSpill ? " · har et spill" : ""}${b.filerMB ? " · " + b.filerMB + " MB filer" : ""}</span>
         <a href="/t/${encodeURIComponent(b.navn)}" target="_blank" class="knapp sekundar liten">📺 Tavle</a>
         <button class="knapp liten">🗑 Slett</button>`;
       rad.querySelector("button").onclick = async () => {
@@ -306,8 +329,22 @@ async function visBrukere() {
   }
 }
 
+// Henter standardspørsmålene på nytt. Brukerens egne spørsmål blir erstattet.
+async function hentStandard() {
+  if (!confirm("Erstatte alle spørsmålene dine med standardspørsmålene? Det du har laget selv, blir borte.")) return;
+  const svar = await fetch("/api/innhold/standard", { method: "POST" });
+  if (svar.status === 401) return tilInnlogging();
+  if (!svar.ok) return alert("Kunne ikke hente standardspørsmålene.");
+  ulagret = false;
+  settStatus("✔ Standardspørsmålene er hentet", "ok");
+  hent();
+}
+
 // ---------- Hendelser ----------
 $("vis-brukere").onclick = visBrukere;
+$("hent-standard").onclick = hentStandard;
+$("til-mal").onclick = (e) => { if (ulagret && !confirm("Du har endringer som ikke er lagret. Fortsette likevel?")) e.preventDefault(); };
+$("til-mine").onclick = $("til-mal").onclick;
 $("brukere-lukk").onclick = () => $("brukere-modal").classList.add("skjult");
 $("lagre").onclick = lagre;
 $("ny-kategori").onclick = leggTilKategori;

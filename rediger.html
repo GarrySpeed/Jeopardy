@@ -11,16 +11,19 @@
 
   <div id="spill">
     <header>
-      <h1>✏️ Rediger Jule-Jeopardy</h1>
+      <h1 id="tittel">✏️ Mine spørsmål</h1>
       <div class="knapperad">
         <span id="status" class="lagre-status"></span>
-        <button id="vis-brukere" class="knapp sekundar liten">👥 Brukere</button>
+        <button id="vis-brukere" class="knapp sekundar liten skjult">👥 Brukere</button>
+        <a href="/rediger.html?mal=1" id="til-mal" class="knapp sekundar liten skjult">🛠 Standardspørsmål</a>
+        <a href="/rediger.html" id="til-mine" class="knapp sekundar liten skjult">✏️ Mine spørsmål</a>
+        <button id="hent-standard" class="knapp sekundar liten skjult">↺ Hent standardspørsmålene</button>
         <button id="ny-kategori" class="knapp sekundar liten">+ Kategori</button>
         <button id="lagre" class="knapp">💾 Lagre</button>
         <a href="/?fortsett=1" id="til-spillet" class="knapp sekundar">▶ Til spillet</a>
       </div>
     </header>
-    <p class="hjelp">Spørsmålene er felles for alle brukerne. Klikk på en kategori for å endre navnet. Klikk på en rute for å skrive spørsmål og svar, og for å legge inn musikk eller bilde.
+    <p class="hjelp"><b id="hjelp-tekst"></b> Klikk på en kategori for å endre navnet. Klikk på en rute for å skrive spørsmål og svar, og for å legge inn musikk eller bilde.
       Ruter med ⚠️ mangler noe.</p>
     <p id="fil-advarsel" class="mangler skjult">Redigering virker bare når spillet er startet med <code>start.bat</code>.</p>
     <main>
