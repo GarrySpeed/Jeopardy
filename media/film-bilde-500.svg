@@ -1,0 +1,124 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800">
+  <defs>
+    <linearGradient id="himmel" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#030619"/><stop offset=".5" stop-color="#0f1d4a"/><stop offset="1" stop-color="#2c4580"/>
+    </linearGradient>
+    <linearGradient id="nordlys" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#63e6be" stop-opacity="0"/><stop offset=".5" stop-color="#38d9a9" stop-opacity=".55"/><stop offset="1" stop-color="#20c997" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="stjerneglod" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#fffbe6"/><stop offset=".25" stop-color="#ffe066" stop-opacity=".7"/><stop offset="1" stop-color="#ffe066" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="lykt" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#fff3bf" stop-opacity=".9"/><stop offset="1" stop-color="#ffd43b" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="vann" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3b5998"/><stop offset="1" stop-color="#1c2c5a"/>
+    </linearGradient>
+    <linearGradient id="kappe" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#8f1414"/><stop offset=".5" stop-color="#e03131"/><stop offset="1" stop-color="#9c1a1a"/>
+    </linearGradient>
+    <filter id="glod" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="14"/></filter>
+    <filter id="myk" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4"/></filter>
+    <pattern id="sno" width="170" height="170" patternUnits="userSpaceOnUse">
+      <circle cx="20" cy="30" r="2.2" fill="#fff"/><circle cx="110" cy="15" r="1.6" fill="#fff"/><circle cx="150" cy="80" r="2.6" fill="#fff"/>
+      <circle cx="60" cy="110" r="1.8" fill="#fff"/><circle cx="130" cy="150" r="1.5" fill="#fff"/>
+    </pattern>
+  </defs>
+
+  <rect width="1200" height="800" fill="url(#himmel)"/>
+
+  <!-- Nordlys -->
+  <g filter="url(#myk)">
+    <path d="M-50 220 Q200 80 420 200 Q640 320 860 160 Q1040 40 1250 140 L1250 260 Q1040 160 860 280 Q640 420 420 300 Q200 180 -50 320 Z" fill="url(#nordlys)"/>
+    <path d="M0 300 Q260 200 480 290 Q700 380 900 260 Q1080 160 1220 230 L1220 280 Q1080 220 900 310 Q700 420 480 330 Q260 250 0 340 Z" fill="#b197fc" opacity=".18"/>
+  </g>
+  <g fill="#fff"><circle cx="60" cy="50" r="1.8"/><circle cx="200" cy="110" r="1.4"/><circle cx="400" cy="60" r="2"/><circle cx="560" cy="130" r="1.3"/>
+    <circle cx="1100" cy="60" r="2"/><circle cx="1160" cy="300" r="1.4"/><circle cx="660" cy="40" r="1.6"/><circle cx="300" cy="260" r="1.3"/></g>
+
+  <!-- Julestjernen -->
+  <circle cx="840" cy="160" r="230" fill="url(#stjerneglod)"/>
+  <g stroke="#fff9db" stroke-linecap="round" opacity=".8">
+    <path d="M840 -20 L840 340" stroke-width="3"/><path d="M640 160 L1040 160" stroke-width="3"/>
+    <path d="M720 40 L960 280 M960 40 L720 280" stroke-width="1.5"/>
+  </g>
+  <path d="M840 60 L858 140 L940 160 L858 180 L840 260 L822 180 L740 160 L822 140 Z" fill="#fffbe6"/>
+  <path d="M840 110 L850 150 L890 160 L850 170 L840 210 L830 170 L790 160 L830 150 Z" fill="#fff"/>
+
+  <!-- Fjell langt borte -->
+  <path d="M0 520 L140 420 L240 480 L380 380 L520 470 L660 400 L800 470 L940 390 L1080 460 L1200 420 L1200 560 L0 560 Z" fill="#253a6e"/>
+  <path d="M380 380 L410 402 L395 404 L380 392 L362 404 L350 400 Z M940 390 L968 410 L952 412 L940 400 L924 412 L912 408 Z" fill="#e7f0ff" opacity=".8"/>
+
+  <!-- Slott på en ås -->
+  <path d="M-20 800 L-20 470 Q150 400 360 470 Q460 500 520 560 L520 800 Z" fill="#1a2a52"/>
+  <g transform="translate(110 250)">
+    <rect x="0" y="120" width="260" height="140" fill="#34477a"/>
+    <rect x="-24" y="60" width="62" height="200" fill="#3b5089"/><rect x="222" y="60" width="62" height="200" fill="#3b5089"/>
+    <rect x="98" y="20" width="64" height="240" fill="#41589a"/>
+    <path d="M-34 62 L7 -30 L48 62 Z M212 62 L253 -30 L294 62 Z M88 22 L130 -80 L172 22 Z" fill="#b02525"/>
+    <path d="M7 -30 L7 -56 L28 -48 L7 -40 M253 -30 L253 -56 L274 -48 L253 -40 M130 -80 L130 -110 L154 -100 L130 -92" stroke="#ffd43b" stroke-width="3" fill="#ffd43b"/>
+    <g fill="#ffe066">
+      <rect x="-2" y="90" width="16" height="24" rx="8"/><rect x="244" y="90" width="16" height="24" rx="8"/>
+      <rect x="120" y="50" width="20" height="30" rx="10"/><rect x="120" y="110" width="20" height="30" rx="10"/>
+      <rect x="40" y="160" width="18" height="26" rx="9"/><rect x="200" y="160" width="18" height="26" rx="9"/>
+    </g>
+    <g fill="#ffe066" opacity=".5" filter="url(#myk)"><rect x="120" y="50" width="20" height="90"/><rect x="40" y="160" width="178" height="26"/></g>
+    <path d="M112 260 L112 214 Q130 192 148 214 L148 260 Z" fill="#0b1226"/>
+    <path d="M0 120 h20 v-12 h20 v12 h20 v-12 h20 v12 h20" stroke="#34477a" stroke-width="0" fill="#34477a"/>
+  </g>
+
+  <!-- Islagt vann med speiling av stjernen -->
+  <path d="M480 640 Q760 600 1060 640 Q1100 700 1000 730 Q760 760 520 730 Q440 700 480 640 Z" fill="url(#vann)"/>
+  <ellipse cx="820" cy="680" rx="30" ry="50" fill="#fff3bf" opacity=".6" filter="url(#myk)"/>
+  <path d="M540 680 Q620 670 680 690 M880 700 Q950 690 1010 700" stroke="#a5d8ff" stroke-width="2" opacity=".5" fill="none"/>
+
+  <!-- Snødekte grantrær -->
+  <g>
+    <g transform="translate(1120 760)">
+      <path d="M0 -330 L70 -200 L40 -200 L100 -100 L60 -100 L120 0 L-120 0 L-60 -100 L-100 -100 L-40 -200 L-70 -200 Z" fill="#0d3b2c"/>
+      <path d="M0 -330 L30 -270 L10 -262 L-6 -276 L-24 -262 Z M-40 -200 L-10 -210 L20 -196 L48 -205 L40 -200 L60 -180 Q20 -190 -40 -186 Z M-60 -100 L-20 -112 L20 -98 L66 -110 L60 -100 L90 -80 Q20 -92 -80 -84 Z" fill="#eef4ff"/>
+    </g>
+    <g transform="translate(560 770)">
+      <path d="M0 -220 L50 -130 L28 -130 L72 -60 L44 -60 L86 0 L-86 0 L-44 -60 L-72 -60 L-28 -130 L-50 -130 Z" fill="#124734"/>
+      <path d="M0 -220 L20 -180 L4 -176 L-14 -180 Z M-28 -130 L0 -140 L30 -128 L50 -130 L60 -116 Q10 -124 -40 -120 Z M-44 -60 L0 -70 L46 -58 L60 -46 Q0 -54 -60 -50 Z" fill="#eef4ff"/>
+    </g>
+  </g>
+
+  <!-- Bakken -->
+  <path d="M-20 760 Q300 720 600 750 Q900 780 1220 740 L1220 800 L-20 800 Z" fill="#e7f0ff"/>
+  <g fill="#b6c5e8">
+    <ellipse cx="560" cy="776" rx="8" ry="4"/><ellipse cx="600" cy="770" rx="8" ry="4"/><ellipse cx="640" cy="778" rx="8" ry="4"/><ellipse cx="680" cy="772" rx="8" ry="4"/>
+  </g>
+
+  <!-- Jente i rød kappe med lykt -->
+  <g transform="translate(740 520)">
+    <circle cx="140" cy="90" r="90" fill="url(#lykt)"/>
+    <path d="M14 250 Q24 110 70 70 Q116 110 128 250 Q70 262 14 250 Z" fill="url(#kappe)"/>
+    <path d="M34 72 Q40 20 72 18 Q104 20 108 72 Q96 92 72 92 Q46 92 34 72 Z" fill="#c92a2a"/>
+    <ellipse cx="72" cy="62" rx="24" ry="27" fill="#ffd8a8"/>
+    <path d="M48 52 Q54 34 72 36 Q90 34 96 52 Q84 44 72 46 Q58 44 48 52 Z" fill="#f4c56a"/>
+    <path d="M50 70 Q42 120 48 150" stroke="#f4c56a" stroke-width="9" fill="none" stroke-linecap="round"/>
+    <circle cx="64" cy="62" r="3" fill="#222"/><circle cx="82" cy="62" r="3" fill="#222"/>
+    <path d="M66 76 Q72 80 78 76" stroke="#c92a2a" stroke-width="2.5" fill="none"/>
+    <path d="M110 130 Q130 110 140 80" stroke="#5c3a1a" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <path d="M128 72 L152 72 L156 80 L124 80 Z" fill="#5c3a1a"/>
+    <rect x="128" y="80" width="24" height="32" rx="4" fill="#ffe066" stroke="#5c3a1a" stroke-width="4"/>
+    <path d="M124 112 L156 112 L150 120 L130 120 Z" fill="#5c3a1a"/>
+  </g>
+
+  <!-- Reinsdyr som ser på -->
+  <g transform="translate(990 600)" fill="#0b1430">
+    <ellipse cx="0" cy="40" rx="42" ry="20"/><path d="M30 34 L50 -2 L62 0 L46 40 Z"/><ellipse cx="62" cy="-6" rx="16" ry="10"/>
+    <path d="M56 -14 L48 -46 M48 -34 L36 -44 M52 -26 L62 -48 M60 -40 L72 -50" stroke="#0b1430" stroke-width="4" stroke-linecap="round"/>
+    <path d="M-30 52 L-32 90 M-14 56 L-14 92 M18 56 L18 92 M32 52 L34 90" stroke="#0b1430" stroke-width="6" stroke-linecap="round"/>
+  </g>
+
+  <!-- En krone som er mistet i snøen -->
+  <g transform="translate(400 742)">
+    <circle cx="32" cy="22" r="40" fill="#ffd43b" opacity=".25" filter="url(#myk)"/>
+    <path d="M0 40 L0 5 L18 25 L32 0 L46 25 L64 5 L64 40 Z" fill="#ffd43b"/>
+    <circle cx="32" cy="30" r="5" fill="#e03131"/><circle cx="14" cy="32" r="3.5" fill="#4dabf7"/><circle cx="50" cy="32" r="3.5" fill="#51cf66"/>
+  </g>
+
+  <rect width="1200" height="800" fill="url(#sno)" opacity=".8"/>
+</svg>

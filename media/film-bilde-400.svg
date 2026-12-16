@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800">
+  <defs>
+    <linearGradient id="himmel" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#02030a"/><stop offset=".6" stop-color="#101a36"/><stop offset="1" stop-color="#3a2a4a"/>
+    </linearGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#1c2740"/><stop offset=".45" stop-color="#4a6083"/><stop offset=".55" stop-color="#5d76a0"/><stop offset="1" stop-color="#17213a"/>
+    </linearGradient>
+    <radialGradient id="ild" cx=".5" cy=".6" r=".5">
+      <stop offset="0" stop-color="#fff3bf"/><stop offset=".35" stop-color="#ffa94d"/><stop offset=".7" stop-color="#e8590c" stop-opacity=".6"/><stop offset="1" stop-color="#e03131" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="lyskjegle" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff9db" stop-opacity=".5"/><stop offset="1" stop-color="#fff9db" stop-opacity="0"/>
+    </linearGradient>
+    <pattern id="kontor" width="60" height="60" patternUnits="userSpaceOnUse">
+      <rect x="4" y="8" width="22" height="40" fill="#ffe8a3" opacity=".55"/><rect x="34" y="8" width="22" height="40" fill="#ffe8a3" opacity=".15"/>
+    </pattern>
+    <pattern id="byvinduer" width="18" height="16" patternUnits="userSpaceOnUse">
+      <rect x="4" y="4" width="5" height="6" fill="#ffd43b" opacity=".7"/>
+    </pattern>
+    <filter id="glod" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="10"/></filter>
+    <filter id="myk" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3"/></filter>
+  </defs>
+
+  <rect width="1200" height="800" fill="url(#himmel)"/>
+  <g fill="#fff" opacity=".7"><circle cx="80" cy="60" r="1.6"/><circle cx="260" cy="120" r="1.2"/><circle cx="1100" cy="60" r="1.8"/><circle cx="980" cy="260" r="1.2"/></g>
+
+  <!-- Bylys i bakgrunnen -->
+  <g fill="#141c33">
+    <rect x="0" y="600" width="120" height="200"/><rect x="120" y="560" width="80" height="240"/><rect x="200" y="620" width="110" height="180"/>
+    <rect x="860" y="580" width="90" height="220"/><rect x="950" y="630" width="120" height="170"/><rect x="1070" y="570" width="130" height="230"/>
+  </g>
+  <g fill="url(#byvinduer)">
+    <rect x="0" y="600" width="120" height="200"/><rect x="120" y="560" width="80" height="240"/><rect x="860" y="580" width="90" height="220"/><rect x="1070" y="570" width="130" height="230"/>
+  </g>
+
+  <!-- Skyskraperen -->
+  <path d="M440 150 L760 150 L780 800 L420 800 Z" fill="url(#glass)"/>
+  <rect x="430" y="160" width="340" height="640" fill="url(#kontor)" opacity=".8"/>
+  <g stroke="#0e1526" stroke-width="3">
+    <path d="M436 210 H764 M435 270 H765 M434 330 H766 M433 390 H767 M432 450 H768 M430 530 H770 M428 590 H772 M426 650 H774 M424 710 H776"/>
+  </g>
+  <!-- Julefest i én etasje -->
+  <rect x="431" y="470" width="338" height="60" fill="#ffd8a8"/>
+  <rect x="431" y="470" width="338" height="60" fill="#ffa94d" opacity=".4" filter="url(#myk)"/>
+  <path d="M440 478 Q480 494 520 478 Q560 494 600 478 Q640 494 680 478 Q720 494 760 478" stroke="#e03131" stroke-width="4" fill="none"/>
+  <path d="M600 482 L578 526 L622 526 Z" fill="#2b8a3e"/>
+  <circle cx="592" cy="508" r="3" fill="#e03131"/><circle cx="608" cy="498" r="3" fill="#ffd43b"/><circle cx="600" cy="480" r="4" fill="#ffd43b"/>
+  <g fill="#3b2a1a" opacity=".8">
+    <circle cx="480" cy="500" r="7"/><rect x="474" y="506" width="12" height="24"/>
+    <circle cx="520" cy="502" r="7"/><rect x="514" y="508" width="12" height="22"/>
+    <circle cx="680" cy="500" r="7"/><rect x="674" y="506" width="12" height="24"/>
+    <circle cx="720" cy="502" r="7"/><rect x="714" y="508" width="12" height="22"/>
+  </g>
+
+  <!-- Eksplosjonen på taket -->
+  <ellipse cx="600" cy="160" rx="320" ry="190" fill="url(#ild)"/>
+  <g fill="#495057" opacity=".7" filter="url(#myk)">
+    <circle cx="500" cy="40" r="60"/><circle cx="600" cy="10" r="70"/><circle cx="700" cy="40" r="60"/><circle cx="420" cy="80" r="40"/><circle cx="790" cy="80" r="45"/>
+  </g>
+  <path d="M470 170 L430 80 L510 140 L520 30 L575 130 L610 10 L640 120 L705 40 L695 140 L780 90 L730 180 Z" fill="#ff922b"/>
+  <path d="M510 170 L500 110 L545 150 L570 80 L600 145 L640 70 L655 150 L700 110 L690 175 Z" fill="#ffd43b"/>
+  <path d="M560 170 L575 130 L600 160 L625 120 L640 172 Z" fill="#fff9db"/>
+  <g fill="#a5d8ff" opacity=".8">
+    <path d="M380 120 l18 -10 l-6 20 Z"/><path d="M820 150 l20 -4 l-10 16 Z"/><path d="M350 200 l14 -12 l2 18 Z"/><path d="M860 220 l16 2 l-12 12 Z"/><path d="M420 40 l10 -14 l6 16 Z"/>
+  </g>
+
+  <!-- Mann som svinger i en brannslange fra taket -->
+  <path d="M760 175 Q790 240 830 300" stroke="#c92a2a" stroke-width="5" fill="none"/>
+  <g transform="translate(830 300) rotate(-20)" fill="#0b0d1a">
+    <circle cx="0" cy="-6" r="9"/><rect x="-6" y="2" width="12" height="30" rx="5"/>
+    <path d="M-5 30 L-14 54 M5 30 L10 54" stroke="#0b0d1a" stroke-width="6" stroke-linecap="round"/>
+    <path d="M-4 6 L-12 -14 M4 6 L6 -16" stroke="#0b0d1a" stroke-width="5" stroke-linecap="round"/>
+  </g>
+
+  <!-- Helikopter med lyskaster -->
+  <path d="M960 140 L760 360 L680 320 Z" fill="url(#lyskjegle)"/>
+  <g transform="translate(920 100)" fill="#05060c">
+    <ellipse cx="60" cy="40" rx="58" ry="26"/><path d="M110 34 L220 30 L224 42 L110 48 Z"/><path d="M214 20 L230 20 L226 52 Z"/>
+    <rect x="-50" y="4" width="220" height="5" rx="2"/><rect x="56" y="8" width="8" height="10"/>
+    <path d="M20 66 L110 66 M35 60 L30 66 M90 60 L95 66" stroke="#05060c" stroke-width="5"/>
+    <path d="M24 30 Q40 18 64 22 L64 40 L22 42 Z" fill="#2c3e60"/>
+  </g>
+
+  <!-- Palmer -->
+  <g fill="#060d0a">
+    <path d="M150 800 Q150 640 190 470 L200 472 Q166 640 168 800 Z"/>
+    <path d="M194 470 Q130 440 60 470 Q120 430 190 458 Q160 400 110 380 Q180 400 198 456 Q220 390 280 380 Q230 420 206 462 Q270 450 330 490 Q260 470 204 474 Q230 520 230 560 Q200 510 194 470 Z"/>
+    <path d="M1030 800 Q1030 660 995 500 L1005 498 Q1046 660 1048 800 Z"/>
+    <path d="M1000 500 Q940 470 870 500 Q930 460 996 488 Q975 430 930 410 Q995 430 1006 486 Q1030 420 1090 410 Q1040 450 1012 492 Q1075 480 1140 520 Q1070 500 1010 504 Q1035 550 1035 590 Q1006 540 1000 500 Z"/>
+  </g>
+
+  <!-- Politibiler med blinklys -->
+  <rect x="0" y="760" width="1200" height="40" fill="#0b0d17"/>
+  <g filter="url(#glod)">
+    <ellipse cx="380" cy="760" rx="60" ry="26" fill="#ff4d4d"/><ellipse cx="450" cy="760" rx="60" ry="26" fill="#4d7cff"/>
+    <ellipse cx="760" cy="760" rx="60" ry="26" fill="#4d7cff"/><ellipse cx="830" cy="760" rx="60" ry="26" fill="#ff4d4d"/>
+  </g>
+  <g fill="#0b0d17"><rect x="350" y="752" width="130" height="40" rx="10"/><rect x="730" y="752" width="130" height="40" rx="10"/></g>
+  <g><rect x="395" y="744" width="20" height="10" fill="#ff6b6b"/><rect x="415" y="744" width="20" height="10" fill="#74c0fc"/>
+    <rect x="775" y="744" width="20" height="10" fill="#74c0fc"/><rect x="795" y="744" width="20" height="10" fill="#ff6b6b"/></g>
+
+  <!-- Knust glass og et bart fotavtrykk -->
+  <g fill="#d0ebff" opacity=".85">
+    <path d="M260 772 L276 756 L284 780 Z"/><path d="M300 786 L326 772 L318 796 Z"/><path d="M230 790 L246 778 L254 798 Z"/>
+  </g>
+  <g fill="#ffc9a1" opacity=".9" transform="translate(120 776)">
+    <ellipse cx="0" cy="0" rx="18" ry="9"/><circle cx="20" cy="-8" r="4"/><circle cx="14" cy="-13" r="3.5"/><circle cx="7" cy="-15" r="3"/><circle cx="0" cy="-15" r="2.6"/>
+  </g>
+</svg>

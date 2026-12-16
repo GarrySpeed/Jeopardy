@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Jule-Jeopardy – tavle</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="tavle">
+  <div id="sno"></div>
+
+  <div id="spill">
+    <header>
+      <h1>🎅 Jule-Jeopardy 🎁</h1>
+      <div class="knapperad">
+        <span id="tilkobling" class="lagre-status"></span>
+        <a href="logg-inn.html?neste=/" class="knapp sekundar liten">🔑 Spilleder</a>
+      </div>
+    </header>
+    <main>
+      <section id="brett"></section>
+      <aside id="resultater">
+        <h2>⭐ Resultater</h2>
+        <div id="lagliste"></div>
+      </aside>
+    </main>
+  </div>
+
+  <div id="venter" class="skjerm skjult">
+    <div class="oppsett-boks">
+      <h1>🎄 Jule-Jeopardy 🎄</h1>
+      <p>Venter på at spillederen starter spillet …</p>
+    </div>
+  </div>
+
+  <!-- Spørsmålet som er åpent -->
+  <div id="modal" class="skjult">
+    <div class="modal-boks">
+      <div class="modal-topp">
+        <span id="m-kategori"></span>
+        <span id="m-poeng"></span>
+      </div>
+      <div id="m-tekst"></div>
+      <div id="m-media"></div>
+      <div id="m-svar" class="skjult"></div>
+    </div>
+  </div>
+
+  <script src="tavle.js"></script>
+</body>
+</html>

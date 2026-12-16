@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Jule-Jeopardy</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="sno"></div>
+
+  <!-- Oppsett av lag -->
+  <div id="oppsett" class="skjerm">
+    <div class="oppsett-boks">
+      <h1>🎄 Jule-Jeopardy 🎄</h1>
+      <p>Skriv inn navn på lagene</p>
+      <div id="lag-inndata"></div>
+      <div class="knapperad">
+        <button id="legg-til-lag" class="knapp sekundar">+ Legg til lag</button>
+        <button id="fjern-lag" class="knapp sekundar">− Fjern lag</button>
+      </div>
+      <button id="start" class="knapp stor">Start spillet</button>
+      <button id="fortsett" class="knapp sekundar skjult">Fortsett forrige spill</button>
+      <a id="vis-media" class="knapp sekundar" href="rediger.html">✏️ Rediger spillet</a>
+      <p id="fil-advarsel" class="mangler skjult">Spotify og redigering virker bare når spillet er startet med <code>start.bat</code>.</p>
+    </div>
+  </div>
+
+  <!-- Spillet -->
+  <div id="spill" class="skjult">
+    <header>
+      <h1>🎅 Jule-Jeopardy 🎁</h1>
+      <div class="knapperad">
+        <span id="tilkobling" class="lagre-status feil"></span>
+        <a href="tavle.html" target="_blank" class="knapp sekundar liten" title="Åpne tavlen som publikum ser">📺 Tavle</a>
+        <a href="rediger.html" class="knapp sekundar liten" title="Poengene er lagret. Velg «Fortsett forrige spill» når du kommer tilbake.">✏️ Rediger</a>
+        <button id="nytt-spill" class="knapp sekundar liten">Nytt spill</button>
+      </div>
+    </header>
+    <main>
+      <section id="brett"></section>
+      <aside id="resultater">
+        <h2>⭐ Resultater</h2>
+        <div id="lagliste"></div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Spørsmålsvindu -->
+  <div id="modal" class="skjult">
+    <div class="modal-boks">
+      <div class="modal-topp">
+        <span id="m-kategori"></span>
+        <span id="m-poeng"></span>
+      </div>
+      <div id="m-tekst"></div>
+      <div id="m-media"></div>
+      <div id="m-svar" class="skjult"></div>
+      <div class="knapperad" id="m-kontroll"></div>
+      <div id="m-poengvalg" class="skjult">
+        <p>Hvem svarte?</p>
+        <div id="m-lagknapper"></div>
+      </div>
+      <div class="knapperad">
+        <button id="lukk" class="knapp sekundar">Lukk og marker som brukt</button>
+        <button id="avbryt" class="knapp sekundar liten">Avbryt</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="questions.js"></script>
+  <script src="game.js"></script>
+  <script src="https://open.spotify.com/embed/iframe-api/v1" async></script>
+</body>
+</html>

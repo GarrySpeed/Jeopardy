@@ -1,0 +1,123 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800">
+  <defs>
+    <linearGradient id="himmel" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#070b2e"/><stop offset=".55" stop-color="#2a2466"/><stop offset="1" stop-color="#5b3f8c"/>
+    </linearGradient>
+    <radialGradient id="maaneglod" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#fff7d6" stop-opacity=".9"/><stop offset=".4" stop-color="#ffe9a8" stop-opacity=".35"/><stop offset="1" stop-color="#ffe9a8" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="fjell" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#c3cdee"/>
+    </linearGradient>
+    <linearGradient id="bakke" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f4f7ff"/><stop offset="1" stop-color="#c9d3f2"/>
+    </linearGradient>
+    <linearGradient id="erme" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#8f1414"/><stop offset=".5" stop-color="#d63031"/><stop offset="1" stop-color="#9c1a1a"/>
+    </linearGradient>
+    <radialGradient id="kule" cx=".35" cy=".35" r=".7">
+      <stop offset="0" stop-color="#ff9a9a"/><stop offset=".5" stop-color="#e03131"/><stop offset="1" stop-color="#7a0f0f"/>
+    </radialGradient>
+    <filter id="glod" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6"/></filter>
+    <pattern id="sno" width="180" height="180" patternUnits="userSpaceOnUse">
+      <circle cx="20" cy="30" r="2.5" fill="#fff"/><circle cx="90" cy="15" r="1.8" fill="#fff"/><circle cx="150" cy="60" r="3" fill="#fff"/>
+      <circle cx="60" cy="100" r="2" fill="#fff"/><circle cx="130" cy="140" r="2.6" fill="#fff"/><circle cx="30" cy="160" r="1.6" fill="#fff"/>
+    </pattern>
+  </defs>
+
+  <rect width="1200" height="800" fill="url(#himmel)"/>
+  <g fill="#fff">
+    <circle cx="90" cy="60" r="2"/><circle cx="210" cy="140" r="1.5"/><circle cx="480" cy="50" r="2"/><circle cx="620" cy="120" r="1.5"/>
+    <circle cx="760" cy="40" r="2.2"/><circle cx="1150" cy="70" r="1.8"/><circle cx="560" cy="210" r="1.4"/>
+  </g>
+  <circle cx="1030" cy="150" r="200" fill="url(#maaneglod)"/>
+  <circle cx="1030" cy="150" r="85" fill="#fff6d5"/>
+  <circle cx="1000" cy="130" r="14" fill="#f1e3b0"/><circle cx="1060" cy="175" r="10" fill="#f1e3b0"/>
+
+  <!-- Fjerne åser -->
+  <path d="M500 640 C620 560 760 580 860 600 C980 560 1100 560 1200 590 L1200 800 L500 800 Z" fill="#3f3a85" opacity=".6"/>
+
+  <!-- Fjellet med den krokete toppen -->
+  <path d="M-20 800 L-20 560 C90 480 200 330 250 250 C290 185 330 130 360 110 C380 150 410 210 450 260 C520 350 600 430 680 520 C720 570 760 650 780 800 Z" fill="url(#fjell)"/>
+  <path d="M360 110 C380 150 410 210 450 260 C520 350 600 430 680 520 C720 570 760 650 780 800 L600 800 C540 600 440 380 360 110 Z" fill="#9fabd8" opacity=".55"/>
+  <path d="M358 116 C366 78 412 72 414 104 C415 122 398 128 390 116" stroke="#fff" stroke-width="20" fill="none" stroke-linecap="round"/>
+  <path d="M250 520 L330 470 L280 420 L380 380 L330 330 L420 300" stroke="#9aa6d6" stroke-width="6" fill="none" stroke-dasharray="10 10" stroke-linecap="round"/>
+  <!-- Hulen -->
+  <ellipse cx="280" cy="330" rx="38" ry="28" fill="#1b1440"/>
+  <ellipse cx="280" cy="336" rx="18" ry="12" fill="#ffd166" opacity=".7" filter="url(#glod)"/>
+
+  <!-- Slede full av pakker og en hund med ett gevir -->
+  <g transform="translate(390 330) rotate(-18)">
+    <path d="M-10 70 L150 70 Q175 70 178 45" stroke="#5b3a1a" stroke-width="7" fill="none" stroke-linecap="round"/>
+    <path d="M0 60 L140 60 L150 20 L-5 20 Z" fill="#b22222"/>
+    <path d="M10 22 Q70 -120 140 22 Z" fill="#8a6239"/>
+    <path d="M70 -95 Q78 -80 74 -60" stroke="#5b3a1a" stroke-width="5" fill="none"/>
+    <rect x="18" y="-10" width="34" height="32" fill="#2f9e44"/><rect x="31" y="-10" width="8" height="32" fill="#ffd43b"/>
+    <rect x="92" y="-22" width="38" height="44" fill="#4dabf7"/><rect x="92" y="-4" width="38" height="8" fill="#fff"/>
+    <rect x="55" y="-40" width="30" height="30" fill="#f783ac"/><rect x="66" y="-40" width="8" height="30" fill="#fff"/>
+    <path d="M110 -40 L130 -120 L150 -40 Z" fill="#1b6e2d"/>
+  </g>
+  <path d="M560 310 Q590 330 610 340" stroke="#5b3a1a" stroke-width="3" fill="none"/>
+  <g transform="translate(605 330)">
+    <ellipse cx="30" cy="28" rx="30" ry="16" fill="#8b5a2b"/>
+    <circle cx="62" cy="14" r="14" fill="#9c6630"/>
+    <path d="M52 6 L44 -4 L56 2 Z" fill="#6b4220"/>
+    <path d="M64 2 L68 -20 M68 -12 L78 -22 M66 -16 L58 -26" stroke="#6b4220" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="68" cy="12" r="2.5" fill="#111"/>
+    <path d="M10 40 L8 52 M24 42 L24 54 M40 42 L42 54 M52 38 L56 50" stroke="#6b4220" stroke-width="5" stroke-linecap="round"/>
+  </g>
+
+  <!-- Byen nedenfor -->
+  <path d="M640 800 C700 660 820 640 1200 650 L1200 800 Z" fill="url(#bakke)"/>
+  <g>
+    <path d="M700 770 L708 620 Q730 608 752 620 L760 770 Z" fill="#ff8fab"/>
+    <path d="M702 625 Q730 605 758 625 Q745 580 778 545 Q722 565 702 625 Z" fill="#c2255c"/>
+    <path d="M1080 770 L1086 600 Q1120 584 1154 600 L1160 770 Z" fill="#8ce99a"/>
+    <path d="M1082 605 Q1120 580 1158 605 Q1150 550 1185 520 Q1110 535 1082 605 Z" fill="#2b8a3e"/>
+    <path d="M770 770 L778 590 Q810 575 842 590 L850 770 Z" fill="#74c0fc"/>
+    <path d="M772 595 Q810 570 848 595 Q830 540 800 515 Q815 560 772 595 Z" fill="#1971c2"/>
+    <path d="M1000 770 L1006 610 Q1035 596 1064 610 L1070 770 Z" fill="#b197fc"/>
+    <path d="M1002 615 Q1035 592 1068 615 Q1060 570 1090 545 Q1030 555 1002 615 Z" fill="#6741d9"/>
+    <g fill="#ffe8a3" filter="url(#glod)">
+      <circle cx="730" cy="670" r="14"/><circle cx="810" cy="640" r="16"/><circle cx="1035" cy="660" r="14"/><circle cx="1120" cy="650" r="16"/>
+    </g>
+    <g fill="#fff3bf">
+      <circle cx="730" cy="670" r="9"/><circle cx="810" cy="640" r="10"/><circle cx="1035" cy="660" r="9"/><circle cx="1120" cy="650" r="10"/>
+      <rect x="722" y="720" width="16" height="50" rx="8"/><rect x="800" y="715" width="18" height="55" rx="9"/>
+    </g>
+  </g>
+  <!-- Det store juletreet på torget -->
+  <g transform="translate(925 330)">
+    <circle cx="0" cy="0" r="40" fill="#ffe066" opacity=".6" filter="url(#glod)"/>
+    <path d="M0 -24 L7 -7 L25 -7 L11 4 L16 22 L0 11 L-16 22 L-11 4 L-25 -7 L-7 -7 Z" fill="#ffe066"/>
+    <path d="M0 20 Q30 90 60 110 Q30 108 20 104 Q55 170 90 195 Q50 192 35 186 Q75 260 115 290 Q60 290 0 290 Q-60 290 -115 290 Q-75 260 -35 186 Q-50 192 -90 195 Q-55 170 -20 104 Q-30 108 -60 110 Q-30 90 0 20 Z" fill="#1b6e2d"/>
+    <path d="M-50 110 Q0 140 55 105 M-80 190 Q0 230 85 185 M-105 280 Q0 320 110 275" stroke="#ffd43b" stroke-width="5" fill="none"/>
+    <g>
+      <circle cx="-30" cy="140" r="8" fill="#e03131"/><circle cx="30" cy="160" r="8" fill="#4dabf7"/><circle cx="-55" cy="230" r="9" fill="#ffd43b"/>
+      <circle cx="10" cy="240" r="9" fill="#f783ac"/><circle cx="65" cy="225" r="9" fill="#e03131"/><circle cx="-20" cy="75" r="7" fill="#4dabf7"/>
+    </g>
+    <rect x="-16" y="290" width="32" height="40" fill="#5b3a1a"/>
+  </g>
+  <rect x="640" y="768" width="560" height="32" fill="#f4f7ff"/>
+
+  <!-- Arm i nissedrakt med en grønn, lodden hånd -->
+  <g>
+    <path d="M-40 840 Q80 760 190 660" stroke="url(#erme)" stroke-width="120" stroke-linecap="round" fill="none"/>
+    <g fill="#fff">
+      <circle cx="175" cy="690" r="28"/><circle cx="200" cy="660" r="28"/><circle cx="222" cy="632" r="26"/>
+      <circle cx="160" cy="640" r="26"/><circle cx="188" cy="612" r="26"/><circle cx="240" cy="680" r="24"/>
+    </g>
+    <path d="M200 610 Q250 560 285 590 Q300 620 260 650 Q230 660 205 640 Z" fill="#5f9e2c"/>
+    <path d="M210 600 L200 585 L218 592 L214 575 L230 588 L234 570 L246 584 L256 568 L262 586" stroke="#4a7d22" stroke-width="5" fill="none" stroke-linejoin="round"/>
+    <g stroke="#6aaa32" stroke-width="16" stroke-linecap="round" fill="none">
+      <path d="M262 585 Q290 540 300 500"/><path d="M276 596 Q318 560 336 524"/><path d="M282 615 Q330 600 352 572"/><path d="M240 600 Q236 560 250 530"/>
+    </g>
+    <g fill="#3d6b1a"><circle cx="300" cy="498" r="7"/><circle cx="337" cy="522" r="7"/><circle cx="353" cy="570" r="7"/><circle cx="251" cy="528" r="7"/></g>
+    <path d="M300 500 L312 560" stroke="#ddd" stroke-width="2"/>
+    <rect x="304" y="556" width="16" height="10" fill="#c9a227"/>
+    <circle cx="312" cy="592" r="28" fill="url(#kule)"/>
+    <ellipse cx="303" cy="582" rx="8" ry="5" fill="#fff" opacity=".7"/>
+  </g>
+
+  <rect width="1200" height="800" fill="url(#sno)" opacity=".85"/>
+</svg>

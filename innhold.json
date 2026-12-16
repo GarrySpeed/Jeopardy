@@ -1,0 +1,188 @@
+{
+  "kategorier": [
+    {
+      "navn": "Julefilm 🎵",
+      "undertittel": "Lytt til musikken",
+      "type": "lyd",
+      "sporsmal": [
+        {
+          "poeng": 100,
+          "tekst": "Hvilken julefilm hører denne musikken til?",
+          "spotify": "1FlxqJmoZWS2q1uRlyZVur",
+          "svar": "Alene hjemme (Home Alone)",
+          "start": 100
+        },
+        {
+          "poeng": 200,
+          "tekst": "Hvilken julefilm hører denne musikken til?",
+          "spotify": "2bWizjWMdoTFUmMdaZsZsi",
+          "svar": "Love Actually",
+          "start": 30
+        },
+        {
+          "poeng": 300,
+          "tekst": "Hvilken julefilm hører denne musikken til?",
+          "spotify": "1Gi37i20j7uydKwNnNcbkz",
+          "svar": "Polarekspressen (The Polar Express)",
+          "start": 100
+        },
+        {
+          "poeng": 400,
+          "tekst": "Hvilken julefilm hører denne musikken til?",
+          "spotify": "3fytQQcjEOWXlvI9BDXVcK",
+          "svar": "The Nightmare Before Christmas",
+          "start": 100
+        },
+        {
+          "poeng": 500,
+          "tekst": "Hvilken julefilm hører denne musikken til?",
+          "spotify": "7BICrbcGYePY7CIrMDZcbC",
+          "svar": "Tre nøtter til Askepott",
+          "start": 100
+        }
+      ]
+    },
+    {
+      "navn": "Julefilm 🧩",
+      "undertittel": "Bit for bit",
+      "type": "bit",
+      "sporsmal": [
+        {
+          "poeng": 100,
+          "tekst": "Hvilken julefilm er dette?",
+          "fil": "media/film-bilde-100.svg",
+          "svar": "Grinchen"
+        },
+        {
+          "poeng": 200,
+          "tekst": "Hvilken julefilm er dette?",
+          "fil": "media/film-bilde-200.svg",
+          "svar": "Elf"
+        },
+        {
+          "poeng": 300,
+          "tekst": "Hvilken julefilm er dette?",
+          "fil": "media/film-bilde-300.svg",
+          "svar": "Alene hjemme (Home Alone)"
+        },
+        {
+          "poeng": 400,
+          "tekst": "Hvilken julefilm er dette?",
+          "fil": "media/film-bilde-400.svg",
+          "svar": "Die Hard"
+        },
+        {
+          "poeng": 500,
+          "tekst": "Hvilken julefilm er dette?",
+          "fil": "media/film-bilde-500.svg",
+          "svar": "Reisen til julestjernen"
+        }
+      ]
+    },
+    {
+      "navn": "Norske juletradisjoner",
+      "undertittel": "",
+      "type": "tekst",
+      "sporsmal": [
+        {
+          "poeng": 100,
+          "tekst": "Hvor mange vers er det i deilig er jorden",
+          "svar": "tre vers"
+        },
+        {
+          "poeng": 200,
+          "tekst": "Hvilken tegneserie markerte starten på den norske tradisjonen med juletegneseriehefter i 1911?",
+          "svar": "Knoll og Tott"
+        },
+        {
+          "poeng": 300,
+          "tekst": "Tradisjonen sier at man skal ha dette antallet kakesorter til jul.",
+          "svar": "Syv (sju slag)"
+        },
+        {
+          "poeng": 400,
+          "tekst": "Denne julemiddagen av saltet og tørket lammeribbe er særlig vanlig på Vestlandet.",
+          "svar": "Pinnekjøtt"
+        },
+        {
+          "poeng": 500,
+          "tekst": "Hva heter den tradisjonelle norske julekaken som ifølge gammel folketro skulle stekes først av de syv slagene, for å sikre lykke i huset?",
+          "svar": "Goro"
+        }
+      ]
+    },
+    {
+      "navn": "Internasjonale julespørsmål",
+      "undertittel": "",
+      "type": "tekst",
+      "sporsmal": [
+        {
+          "poeng": 100,
+          "tekst": "Hvor mange går i kirken på julaften i Norge (pluss minus 100K)",
+          "svar": "455.000"
+        },
+        {
+          "poeng": 200,
+          "tekst": "I dette landet er det blitt tradisjon å spise KFC på julaften.",
+          "svar": "Japan"
+        },
+        {
+          "poeng": 300,
+          "tekst": "Hvor er det tradisjon for å brenne en halmbukk til jul",
+          "svar": "Sverige"
+        },
+        {
+          "poeng": 400,
+          "tekst": "Hvilket år ble Las Christmas utgitt",
+          "svar": "1984"
+        },
+        {
+          "poeng": 500,
+          "tekst": "Hvor langt er det fra Asker til Nordpolen (avvik på 500 km godtas)",
+          "svar": "3360"
+        }
+      ]
+    },
+    {
+      "navn": "Julekalender 🎵",
+      "undertittel": "Lytt til musikken",
+      "type": "lyd",
+      "sporsmal": [
+        {
+          "poeng": 100,
+          "tekst": "Hvilken julekalender hører denne musikken til?",
+          "spotify": "2Hjryt7bUZlpMJ5jYlTcw6",
+          "svar": "Jul i Blåfjell"
+        },
+        {
+          "poeng": 200,
+          "tekst": "Hvilken julekalender hører denne musikken til?",
+          "spotify": "16UZEYxHr3k0aowVmJlFyl",
+          "svar": "Jul på Månetoppen",
+          "start": 60
+        },
+        {
+          "poeng": 300,
+          "tekst": "Hvilken julekalender hører denne musikken til?",
+          "spotify": "5JSZuKJHv7rKNk2PR59w8o",
+          "svar": "Snøfall",
+          "start": 60
+        },
+        {
+          "poeng": 400,
+          "tekst": "Hvilken julekalender hører denne musikken til?",
+          "spotify": "0dnbA39dWsYCOPdpt0w9Gg",
+          "svar": "Amalies jul",
+          "start": 60
+        },
+        {
+          "poeng": 500,
+          "tekst": "Hvilken julekalender hører denne musikken til?",
+          "spotify": "3bkUbXxiyupA2pKgbfldLP",
+          "svar": "Jul i Skomakergata",
+          "start": 30
+        }
+      ]
+    }
+  ]
+}

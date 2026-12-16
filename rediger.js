@@ -1,0 +1,329 @@
+// Jule-Jeopardy – redigeringsside
+const $ = (id) => document.getElementById(id);
+const TYPE_IKON = { tekst: "📝", lyd: "🎵", bit: "🖼" };
+const RADER = 5;
+
+let data = { kategorier: [] };
+let ulagret = false;
+let aktivKat = -1;
+let aktivSp = null;     // { k, s, kladd }
+
+// ---------- Hjelp ----------
+function esc(t) {
+  return String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+}
+function spotifyId(tekst) {
+  const t = String(tekst || "").trim();
+  const m = t.match(/track[\/:]([A-Za-z0-9]{22})/);
+  if (m) return m[1];
+  return /^[A-Za-z0-9]{22}$/.test(t) ? t : null;
+}
+function settStatus(tekst, type = "") {
+  const s = $("status");
+  s.textContent = tekst;
+  s.className = "lagre-status " + type;
+}
+function markerUlagret() {
+  ulagret = true;
+  settStatus("Ulagrede endringer", "advarsel");
+}
+function nyttSporsmal(poeng) {
+  return { poeng, tekst: "", svar: "" };
+}
+function mangler(kat, sp) {
+  if (!sp.svar || !sp.tekst) return true;
+  if (kat.type === "lyd") return !sp.spotify && !sp.fil;
+  if (kat.type === "bit") return !sp.fil;
+  return false;
+}
+
+// ---------- Snø ----------
+function lagSno() {
+  for (let i = 0; i < 30; i++) {
+    const f = document.createElement("div");
+    f.className = "fnugg";
+    f.textContent = "❄";
+    f.style.left = Math.random() * 100 + "vw";
+    f.style.fontSize = 8 + Math.random() * 12 + "px";
+    f.style.animationDuration = 8 + Math.random() * 10 + "s";
+    f.style.animationDelay = -Math.random() * 15 + "s";
+    $("sno").appendChild(f);
+  }
+}
+
+// ---------- Hent og lagre ----------
+async function hent() {
+  try {
+    const svar = await fetch("api/innhold", { cache: "no-store" });
+    if (svar.status === 401) { location.href = "logg-inn.html?neste=/rediger.html"; return; }
+    if (!svar.ok) throw new Error();
+    data = await svar.json();
+  } catch {
+    data = { kategorier: JSON.parse(JSON.stringify(KATEGORIER)) };
+  }
+  hentGamleValg();
+  tegn();
+}
+
+// Tar med Spotify-lenker fra den gamle siden «Musikk og bilder».
+function hentGamleValg() {
+  let gamle;
+  try { gamle = JSON.parse(localStorage.getItem("jule-jeopardy-media")); } catch {}
+  if (!gamle) return;
+  let endret = false;
+  for (const [nokkel, v] of Object.entries(gamle)) {
+    const [k, s] = nokkel.split("-").map(Number);
+    const sp = data.kategorier[k]?.sporsmal[s];
+    if (!sp || data.kategorier[k].type !== "lyd") continue;
+    if (v.spotify) { sp.spotify = v.spotify; endret = true; }
+    if (v.start) { sp.start = v.start; endret = true; }
+  }
+  localStorage.removeItem("jule-jeopardy-media");
+  if (endret) markerUlagret();
+}
+
+async function lagre() {
+  settStatus("Lagrer …");
+  try {
+    const svar = await fetch("api/innhold", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data)
+    });
+    if (svar.status === 401) { location.href = "logg-inn.html?neste=/rediger.html"; return; }
+    if (!svar.ok) throw new Error((await svar.json()).feil || "Ukjent feil");
+    ulagret = false;
+    settStatus("✔ Lagret", "ok");
+  } catch (e) {
+    settStatus("Kunne ikke lagre: " + e.message, "feil");
+  }
+}
+
+async function lastOpp(fil) {
+  const svar = await fetch("api/opplasting?navn=" + encodeURIComponent(fil.name), { method: "POST", body: fil });
+  const svarData = await svar.json();
+  if (svar.status === 401) throw new Error("Du er logget ut. Last siden på nytt og logg inn.");
+  if (!svar.ok) throw new Error(svarData.feil || "Opplastingen feilet");
+  return svarData.fil;
+}
+
+// ---------- Brettet ----------
+function tegn() {
+  const brett = $("brett");
+  brett.innerHTML = "";
+  brett.style.gridTemplateColumns = `repeat(${data.kategorier.length}, 1fr)`;
+
+  data.kategorier.forEach((kat, k) => {
+    const d = document.createElement("div");
+    d.className = "kat-topp redigerbar";
+    d.innerHTML = `<span>${esc(kat.navn) || "<i>Uten navn</i>"}</span>
+      <small>${TYPE_IKON[kat.type] || ""} ${esc(kat.undertittel)}</small><span class="blyant">✏️</span>`;
+    d.onclick = () => aapneKategori(k);
+    brett.appendChild(d);
+  });
+
+  for (let s = 0; s < RADER; s++) {
+    data.kategorier.forEach((kat, k) => {
+      const sp = kat.sporsmal[s] || (kat.sporsmal[s] = nyttSporsmal((s + 1) * 100));
+      const r = document.createElement("div");
+      const ikon = kat.type === "lyd" ? (sp.spotify ? "🎵 Spotify" : sp.fil ? "🎵 Lydfil" : "")
+        : kat.type === "bit" ? (sp.fil ? "🖼 Bilde" : "") : "";
+      r.className = "rute redigerbar" + (mangler(kat, sp) ? " ufullstendig" : "");
+      r.innerHTML = `
+        <div class="r-poeng">${sp.poeng}</div>
+        <div class="r-svar">${esc(sp.svar) || "<i>Ikke noe svar</i>"}</div>
+        <div class="r-ikon">${mangler(kat, sp) ? "⚠️ " : ""}${ikon}</div>`;
+      r.onclick = () => aapneSporsmal(k, s);
+      brett.appendChild(r);
+    });
+  }
+}
+
+// ---------- Kategori ----------
+function aapneKategori(k) {
+  aktivKat = k;
+  const kat = data.kategorier[k];
+  $("k-navn").value = kat.navn;
+  $("k-under").value = kat.undertittel || "";
+  $("k-type").value = kat.type || "tekst";
+  $("k-venstre").disabled = k === 0;
+  $("k-hoyre").disabled = k === data.kategorier.length - 1;
+  $("kat-modal").classList.remove("skjult");
+  $("k-navn").focus();
+}
+
+function lukkKategori(lagreEndring) {
+  if (lagreEndring) {
+    const kat = data.kategorier[aktivKat];
+    kat.navn = $("k-navn").value.trim();
+    kat.undertittel = $("k-under").value.trim();
+    kat.type = $("k-type").value;
+    markerUlagret();
+    tegn();
+  }
+  $("kat-modal").classList.add("skjult");
+}
+
+function flyttKategori(retning) {
+  lukkKategori(true);
+  const ny = aktivKat + retning;
+  const [kat] = data.kategorier.splice(aktivKat, 1);
+  data.kategorier.splice(ny, 0, kat);
+  markerUlagret();
+  tegn();
+}
+
+function slettKategori() {
+  if (data.kategorier.length <= 1) return alert("Spillet må ha minst én kategori.");
+  if (!confirm(`Slette kategorien «${data.kategorier[aktivKat].navn}» med alle spørsmålene?`)) return;
+  data.kategorier.splice(aktivKat, 1);
+  $("kat-modal").classList.add("skjult");
+  markerUlagret();
+  tegn();
+}
+
+function leggTilKategori() {
+  if (data.kategorier.length >= 8) return alert("Spillet kan ha maks 8 kategorier.");
+  data.kategorier.push({
+    navn: "Ny kategori", undertittel: "", type: "tekst",
+    sporsmal: Array.from({ length: RADER }, (_, i) => nyttSporsmal((i + 1) * 100))
+  });
+  markerUlagret();
+  tegn();
+  aapneKategori(data.kategorier.length - 1);
+}
+
+// ---------- Spørsmål ----------
+function aapneSporsmal(k, s) {
+  const kat = data.kategorier[k];
+  aktivSp = { k, s, kladd: { ...kat.sporsmal[s] } };
+  const sp = aktivSp.kladd;
+  $("sp-tittel").textContent = `${kat.navn || "Kategori"} – ${sp.poeng} poeng`;
+  $("s-poeng").value = sp.poeng;
+  $("s-tekst").value = sp.tekst || "";
+  $("s-svar").value = sp.svar || "";
+  $("s-spotify").value = sp.spotify ? "https://open.spotify.com/track/" + sp.spotify : "";
+  $("s-spotify").classList.remove("feil");
+  $("s-start").value = sp.start || "";
+  $("s-lydfil").value = "";
+  $("s-bildefil").value = "";
+  $("s-lyd").classList.toggle("skjult", kat.type !== "lyd");
+  $("s-bilde").classList.toggle("skjult", kat.type !== "bit");
+  $("s-fjern-media").classList.toggle("skjult", kat.type === "tekst");
+  if (!sp.tekst) {
+    if (kat.type === "lyd") $("s-tekst").placeholder = "For eksempel: Hvilken julefilm hører denne musikken til?";
+    else if (kat.type === "bit") $("s-tekst").placeholder = "For eksempel: Hvilken julefilm er dette?";
+    else $("s-tekst").placeholder = "";
+  }
+  visMedia();
+  $("sp-modal").classList.remove("skjult");
+  $("s-tekst").focus();
+}
+
+function visMedia() {
+  const sp = aktivSp.kladd;
+  const id = spotifyId(sp.spotify);
+  $("s-spotify-vis").innerHTML = id
+    ? `<iframe src="https://open.spotify.com/embed/track/${id}" width="100%" height="80" frameborder="0" allow="autoplay; clipboard-write; encrypted-media" loading="lazy"></iframe>`
+    : "";
+  const lydFil = sp.fil && /\.(mp3|m4a|wav|ogg)$/i.test(sp.fil) ? sp.fil : "";
+  $("s-lyd-vis").innerHTML = lydFil && !id ? `<audio controls src="${esc(lydFil)}"></audio>` : "";
+  $("s-lyd-status").textContent = id ? "Spillet bruker Spotify-låten."
+    : lydFil ? "Spillet bruker lydfilen." : "Ingen musikk er lagt inn ennå.";
+  const bilde = sp.fil && !lydFil ? sp.fil : "";
+  $("s-bilde-vis").innerHTML = bilde ? `<img src="${esc(bilde)}" alt="">` : `<div class="tomt-bilde">Ikke noe bilde ennå</div>`;
+}
+
+async function velgFil(fil, type) {
+  if (!fil) return;
+  if (type === "bit" && !fil.type.startsWith("image/")) return alert("Velg en bildefil.");
+  if (type === "lyd" && !fil.type.startsWith("audio/")) return alert("Velg en lydfil.");
+  const statusId = type === "lyd" ? "s-lyd-status" : "s-bilde-vis";
+  $(statusId).textContent = "Laster opp …";
+  try {
+    aktivSp.kladd.fil = await lastOpp(fil);
+    if (type === "lyd") { aktivSp.kladd.spotify = ""; $("s-spotify").value = ""; }
+  } catch (e) {
+    alert(e.message);
+  }
+  visMedia();
+}
+
+function lukkSporsmal(lagreEndring) {
+  if (lagreEndring) {
+    const sp = aktivSp.kladd;
+    const lenke = $("s-spotify").value.trim();
+    const id = lenke ? spotifyId(lenke) : "";
+    if (id === null) {
+      $("s-spotify").classList.add("feil");
+      return alert("Spotify-lenken er ikke gyldig. Bruk Del → Kopier lenke til sang i Spotify.");
+    }
+    sp.poeng = Math.max(0, Number($("s-poeng").value) || 0);
+    sp.tekst = $("s-tekst").value.trim();
+    sp.svar = $("s-svar").value.trim();
+    sp.spotify = id;
+    sp.start = Math.max(0, Number($("s-start").value) || 0);
+    if (!sp.spotify) delete sp.spotify;
+    if (!sp.start) delete sp.start;
+    if (!sp.fil) delete sp.fil;
+    data.kategorier[aktivSp.k].sporsmal[aktivSp.s] = sp;
+    markerUlagret();
+    tegn();
+  }
+  $("sp-modal").classList.add("skjult");
+  aktivSp = null;
+}
+
+// ---------- Hendelser ----------
+$("lagre").onclick = lagre;
+$("ny-kategori").onclick = leggTilKategori;
+$("k-ferdig").onclick = () => lukkKategori(true);
+$("k-avbryt").onclick = () => lukkKategori(false);
+$("k-venstre").onclick = () => flyttKategori(-1);
+$("k-hoyre").onclick = () => flyttKategori(1);
+$("k-slett").onclick = slettKategori;
+$("s-ferdig").onclick = () => lukkSporsmal(true);
+$("s-avbryt").onclick = () => lukkSporsmal(false);
+$("s-spotify").onchange = () => {
+  const id = $("s-spotify").value.trim() ? spotifyId($("s-spotify").value) : "";
+  $("s-spotify").classList.toggle("feil", id === null);
+  if (id !== null) { aktivSp.kladd.spotify = id; visMedia(); }
+};
+$("s-lydfil").onchange = (e) => velgFil(e.target.files[0], "lyd");
+$("s-bildefil").onchange = (e) => velgFil(e.target.files[0], "bit");
+$("s-fjern-media").onclick = () => {
+  delete aktivSp.kladd.fil;
+  aktivSp.kladd.spotify = "";
+  $("s-spotify").value = "";
+  visMedia();
+};
+
+// Dra og slipp en fil inn i spørsmålsvinduet
+const spModal = $("sp-modal");
+spModal.addEventListener("dragover", (e) => { e.preventDefault(); spModal.classList.add("dra"); });
+spModal.addEventListener("dragleave", () => spModal.classList.remove("dra"));
+spModal.addEventListener("drop", (e) => {
+  e.preventDefault();
+  spModal.classList.remove("dra");
+  const type = data.kategorier[aktivSp.k].type;
+  if (type !== "tekst") velgFil(e.dataTransfer.files[0], type);
+});
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") {
+    if (!$("sp-modal").classList.contains("skjult")) lukkSporsmal(false);
+    if (!$("kat-modal").classList.contains("skjult")) lukkKategori(false);
+  }
+  if (e.key === "s" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); lagre(); }
+});
+$("til-spillet").onclick = (e) => {
+  if (ulagret && !confirm("Du har endringer som ikke er lagret. Gå til spillet likevel?")) e.preventDefault();
+};
+window.addEventListener("beforeunload", (e) => { if (ulagret) { e.preventDefault(); e.returnValue = ""; } });
+
+if (location.protocol === "file:") {
+  $("fil-advarsel").classList.remove("skjult");
+  $("lagre").disabled = true;
+}
+lagSno();
+hent();

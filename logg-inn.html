@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Logg inn – Jule-Jeopardy</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="sno"></div>
+  <div class="skjerm">
+    <form class="oppsett-boks" id="skjema">
+      <h1>🔑 Spilleder</h1>
+      <p>Skriv passordet for å styre og redigere spillet.</p>
+      <div id="lag-inndata"><input type="password" id="passord" placeholder="Passord" autocomplete="current-password" autofocus></div>
+      <p id="feil" class="mangler skjult"></p>
+      <button type="submit" class="knapp stor">Logg inn</button>
+      <a href="tavle.html" class="knapp sekundar" style="display:block;margin:14px auto 0;width:fit-content">📺 Bare se på tavlen</a>
+    </form>
+  </div>
+  <script>
+    const neste = new URLSearchParams(location.search).get("neste") || "/";
+    const trygtNeste = neste.startsWith("/") && !neste.startsWith("//") ? neste : "/";
+    fetch("api/status").then((s) => s.json()).then((s) => {
+      if (s.spilleder) location.replace(trygtNeste);
+      else if (!s.passordKreves) visFeil("Passord er ikke satt på serveren. Se README.");
+    }).catch(() => {});
+    function visFeil(t) { const f = document.getElementById("feil"); f.textContent = t; f.classList.remove("skjult"); }
+    document.getElementById("skjema").onsubmit = async (e) => {
+      e.preventDefault();
+      const svar = await fetch("api/logg-inn", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ passord: document.getElementById("passord").value })
+      });
+      if (svar.ok) location.replace(trygtNeste);
+      else visFeil((await svar.json()).feil || "Kunne ikke logge inn.");
+    };
+  </script>
+</body>
+</html>

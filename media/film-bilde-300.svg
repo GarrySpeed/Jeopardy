@@ -1,0 +1,143 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800">
+  <defs>
+    <linearGradient id="himmel" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#060a24"/><stop offset="1" stop-color="#26306a"/>
+    </linearGradient>
+    <pattern id="murstein" width="40" height="20" patternUnits="userSpaceOnUse">
+      <rect width="40" height="20" fill="#8e3b2b"/>
+      <path d="M0 0 H40 M0 10 H40 M10 0 V10 M30 10 V20" stroke="#6e2a1e" stroke-width="2"/>
+    </pattern>
+    <linearGradient id="vindu" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff3bf"/><stop offset="1" stop-color="#ffc078"/>
+    </linearGradient>
+    <linearGradient id="bakke" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#eef3ff"/><stop offset="1" stop-color="#c5d0f0"/>
+    </linearGradient>
+    <linearGradient id="lyskjegle" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#fff9db" stop-opacity=".55"/><stop offset="1" stop-color="#fff9db" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="glod" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6"/></filter>
+    <pattern id="sno" width="170" height="170" patternUnits="userSpaceOnUse">
+      <circle cx="20" cy="30" r="2.4" fill="#fff"/><circle cx="110" cy="15" r="1.8" fill="#fff"/><circle cx="150" cy="80" r="2.8" fill="#fff"/>
+      <circle cx="60" cy="110" r="2" fill="#fff"/><circle cx="130" cy="150" r="1.6" fill="#fff"/>
+    </pattern>
+  </defs>
+
+  <rect width="1200" height="800" fill="url(#himmel)"/>
+  <circle cx="140" cy="110" r="60" fill="#fff6d5"/>
+  <circle cx="140" cy="110" r="110" fill="#fff6d5" opacity=".15" filter="url(#glod)"/>
+  <g fill="#fff"><circle cx="320" cy="60" r="2"/><circle cx="520" cy="40" r="1.6"/><circle cx="900" cy="50" r="2"/><circle cx="1120" cy="110" r="1.8"/></g>
+
+  <!-- Nakne trær -->
+  <g stroke="#141833" stroke-linecap="round" fill="none">
+    <path d="M1160 720 L1150 380 M1152 500 L1100 430 M1150 450 L1190 400 M1151 560 L1110 520" stroke-width="12"/>
+    <path d="M220 720 L230 420 M228 520 L190 470 M230 470 L262 430" stroke-width="10"/>
+  </g>
+
+  <!-- Huset -->
+  <rect x="280" y="260" width="800" height="450" fill="url(#murstein)"/>
+  <path d="M250 272 L680 110 L1110 272 Z" fill="#2d2a3a"/>
+  <path d="M250 272 L680 110 L1110 272" stroke="#fff" stroke-width="8" fill="none" opacity=".8"/>
+  <rect x="380" y="140" width="56" height="110" fill="#6e2a1e"/><rect x="372" y="132" width="72" height="14" fill="#4a1c14"/>
+  <rect x="920" y="140" width="56" height="110" fill="#6e2a1e"/><rect x="912" y="132" width="72" height="14" fill="#4a1c14"/>
+
+  <!-- Lyslenke langs taket -->
+  <path d="M260 275 Q300 300 340 280 Q380 305 420 285 Q460 310 500 290 Q540 315 580 295 Q620 320 660 300 Q700 320 740 300 Q780 315 820 295 Q860 310 900 290 Q940 305 980 285 Q1020 300 1060 280 Q1080 290 1100 276" stroke="#222" stroke-width="3" fill="none"/>
+  <g filter="url(#glod)">
+    <circle cx="300" cy="296" r="9" fill="#ff6b6b"/><circle cx="380" cy="301" r="9" fill="#51cf66"/><circle cx="460" cy="306" r="9" fill="#339af0"/>
+    <circle cx="540" cy="311" r="9" fill="#ffd43b"/><circle cx="620" cy="316" r="9" fill="#ff6b6b"/><circle cx="700" cy="316" r="9" fill="#51cf66"/>
+    <circle cx="780" cy="311" r="9" fill="#339af0"/><circle cx="860" cy="306" r="9" fill="#ffd43b"/><circle cx="940" cy="301" r="9" fill="#ff6b6b"/><circle cx="1020" cy="296" r="9" fill="#51cf66"/>
+  </g>
+  <g>
+    <circle cx="300" cy="296" r="5" fill="#ffc9c9"/><circle cx="380" cy="301" r="5" fill="#d3f9d8"/><circle cx="460" cy="306" r="5" fill="#d0ebff"/>
+    <circle cx="540" cy="311" r="5" fill="#fff3bf"/><circle cx="620" cy="316" r="5" fill="#ffc9c9"/><circle cx="700" cy="316" r="5" fill="#d3f9d8"/>
+    <circle cx="780" cy="311" r="5" fill="#d0ebff"/><circle cx="860" cy="306" r="5" fill="#fff3bf"/><circle cx="940" cy="301" r="5" fill="#ffc9c9"/><circle cx="1020" cy="296" r="5" fill="#d3f9d8"/>
+  </g>
+
+  <!-- Vinduer med skodder og kranser -->
+  <g id="vinduer">
+    <g fill="#1b4332">
+      <rect x="312" y="345" width="18" height="130"/><rect x="440" y="345" width="18" height="130"/><rect x="452" y="345" width="18" height="130"/><rect x="580" y="345" width="18" height="130"/>
+      <rect x="762" y="345" width="18" height="130"/><rect x="890" y="345" width="18" height="130"/><rect x="912" y="345" width="18" height="130"/><rect x="1040" y="345" width="18" height="130"/>
+      <rect x="312" y="525" width="18" height="130"/><rect x="440" y="525" width="18" height="130"/><rect x="452" y="525" width="18" height="130"/><rect x="580" y="525" width="18" height="130"/>
+      <rect x="762" y="525" width="18" height="130"/><rect x="890" y="525" width="18" height="130"/><rect x="912" y="525" width="18" height="130"/><rect x="1040" y="525" width="18" height="130"/>
+    </g>
+    <g fill="url(#vindu)" stroke="#fff" stroke-width="7">
+      <rect x="330" y="345" width="110" height="130"/><rect x="470" y="345" width="110" height="130"/>
+      <rect x="780" y="345" width="110" height="130"/><rect x="930" y="345" width="110" height="130"/>
+      <rect x="330" y="525" width="110" height="130"/><rect x="470" y="525" width="110" height="130"/>
+      <rect x="780" y="525" width="110" height="130"/><rect x="930" y="525" width="110" height="130"/>
+    </g>
+    <g stroke="#fff" stroke-width="4">
+      <path d="M385 345 V475 M330 410 H440 M525 345 V475 M470 410 H580 M835 345 V475 M780 410 H890 M985 345 V475 M930 410 H1040"/>
+      <path d="M385 525 V655 M330 590 H440 M525 525 V655 M470 590 H580 M835 525 V655 M780 590 H890 M985 525 V655 M930 590 H1040"/>
+    </g>
+    <g fill="none" stroke="#2b8a3e" stroke-width="10">
+      <circle cx="385" cy="410" r="20"/><circle cx="525" cy="410" r="20"/><circle cx="835" cy="410" r="20"/><circle cx="985" cy="410" r="20"/>
+    </g>
+    <g fill="#e03131"><circle cx="385" cy="391" r="6"/><circle cx="525" cy="391" r="6"/><circle cx="835" cy="391" r="6"/><circle cx="985" cy="391" r="6"/></g>
+  </g>
+
+  <!-- Gutten i midtvinduet med hendene på kinnene -->
+  <rect x="625" y="345" width="110" height="130" fill="url(#vindu)" stroke="#fff" stroke-width="7"/>
+  <g transform="translate(680 420)">
+    <path d="M-40 55 Q0 30 40 55 L40 60 L-40 60 Z" fill="#c92a2a"/>
+    <ellipse cx="0" cy="8" rx="28" ry="33" fill="#ffd8a8"/>
+    <path d="M-30 0 Q-28 -32 0 -30 Q28 -32 30 0 Q18 -14 0 -12 Q-16 -16 -30 0 Z" fill="#e0a95b"/>
+    <ellipse cx="-10" cy="4" rx="4" ry="6" fill="#222"/><ellipse cx="10" cy="4" rx="4" ry="6" fill="#222"/>
+    <ellipse cx="0" cy="26" rx="7" ry="10" fill="#7a1f1f"/>
+    <path d="M-34 32 Q-42 10 -26 -2 L-22 22 Z" fill="#ffc078"/>
+    <path d="M34 32 Q42 10 26 -2 L22 22 Z" fill="#ffc078"/>
+  </g>
+
+  <!-- Inngangsdør -->
+  <rect x="610" y="470" width="140" height="240" fill="#fff"/>
+  <path d="M620 520 L740 520 L740 710 L620 710 Z" fill="#9b1b1b"/>
+  <path d="M620 520 Q680 470 740 520 Z" fill="url(#vindu)"/>
+  <circle cx="680" cy="590" r="28" fill="none" stroke="#2b8a3e" stroke-width="14"/>
+  <path d="M672 562 l8 10 l8 -10 Z" fill="#e03131"/>
+  <circle cx="728" cy="640" r="6" fill="#ffd43b"/>
+  <g filter="url(#glod)"><circle cx="595" cy="560" r="14" fill="#ffe066"/><circle cx="765" cy="560" r="14" fill="#ffe066"/></g>
+  <circle cx="595" cy="560" r="8" fill="#fff3bf"/><circle cx="765" cy="560" r="8" fill="#fff3bf"/>
+
+  <!-- Trapp, snø og leker -->
+  <rect x="0" y="700" width="1200" height="100" fill="url(#bakke)"/>
+  <rect x="595" y="708" width="170" height="16" fill="#dee2e6"/><rect x="580" y="724" width="200" height="16" fill="#ced4da"/><rect x="565" y="740" width="230" height="16" fill="#bfc6d1"/>
+  <g transform="translate(610 726)"><rect width="34" height="12" rx="4" fill="#4dabf7"/><circle cx="8" cy="14" r="5" fill="#222"/><circle cx="26" cy="14" r="5" fill="#222"/></g>
+  <g transform="translate(720 742)"><rect width="34" height="12" rx="4" fill="#ff922b"/><circle cx="8" cy="14" r="5" fill="#222"/><circle cx="26" cy="14" r="5" fill="#222"/></g>
+
+  <!-- Malingsspann som svinger i et tau -->
+  <path d="M500 275 Q470 480 440 640" stroke="#dee2e6" stroke-width="4" fill="none"/>
+  <g transform="translate(440 640) rotate(18)">
+    <path d="M-20 0 Q0 -18 20 0" stroke="#868e96" stroke-width="4" fill="none"/>
+    <rect x="-30" y="0" width="60" height="70" rx="5" fill="#adb5bd"/>
+    <rect x="-30" y="0" width="60" height="10" fill="#868e96"/>
+    <rect x="-30" y="26" width="60" height="22" fill="#e03131"/>
+  </g>
+  <path d="M500 770 q-20 -30 -60 -40" stroke="#fff" stroke-width="2" fill="none" opacity=".5"/>
+
+  <!-- To innbruddstyver ved en varebil -->
+  <g>
+    <path d="M-40 590 L140 590 Q170 590 180 620 L195 680 L195 735 L-40 735 Z" fill="#30344a"/>
+    <path d="M120 600 Q150 602 160 630 L170 660 L120 660 Z" fill="#5c7cfa" opacity=".5"/>
+    <circle cx="40" cy="735" r="24" fill="#111"/><circle cx="150" cy="735" r="24" fill="#111"/>
+    <g fill="#0b0d1a">
+      <circle cx="95" cy="560" r="20"/><rect x="78" y="578" width="34" height="110" rx="12"/>
+      <rect x="80" y="684" width="12" height="74"/><rect x="98" y="684" width="12" height="74"/>
+      <path d="M70 548 L120 548 L112 530 L78 530 Z"/>
+      <circle cx="180" cy="610" r="20"/><rect x="155" y="628" width="52" height="80" rx="20"/>
+      <rect x="160" y="700" width="16" height="58"/><rect x="186" y="700" width="16" height="58"/>
+      <path d="M160 600 Q180 572 200 600 Z"/>
+      <rect x="200" y="652" width="34" height="10" rx="4"/>
+    </g>
+    <path d="M234 657 L560 600 L560 720 Z" fill="url(#lyskjegle)"/>
+  </g>
+
+  <!-- Fotspor i snøen -->
+  <g fill="#aeb9db">
+    <ellipse cx="280" cy="765" rx="9" ry="5"/><ellipse cx="320" cy="752" rx="9" ry="5"/><ellipse cx="360" cy="768" rx="9" ry="5"/>
+    <ellipse cx="400" cy="754" rx="9" ry="5"/><ellipse cx="440" cy="770" rx="9" ry="5"/>
+  </g>
+
+  <rect width="1200" height="800" fill="url(#sno)" opacity=".8"/>
+</svg>

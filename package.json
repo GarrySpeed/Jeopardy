@@ -1,0 +1,13 @@
+{
+  "name": "jule-jeopardy",
+  "version": "1.0.0",
+  "description": "Jeopardy-spill med juletema, med tavle for publikum",
+  "private": true,
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
