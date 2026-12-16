@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Rediger Jule-Jeopardy</title>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="/style.css">
 </head>
 <body class="redigering">
   <div id="sno"></div>
@@ -14,17 +14,28 @@
       <h1>✏️ Rediger Jule-Jeopardy</h1>
       <div class="knapperad">
         <span id="status" class="lagre-status"></span>
+        <button id="vis-brukere" class="knapp sekundar liten">👥 Brukere</button>
         <button id="ny-kategori" class="knapp sekundar liten">+ Kategori</button>
         <button id="lagre" class="knapp">💾 Lagre</button>
-        <a href="index.html?fortsett=1" id="til-spillet" class="knapp sekundar">▶ Til spillet</a>
+        <a href="/?fortsett=1" id="til-spillet" class="knapp sekundar">▶ Til spillet</a>
       </div>
     </header>
-    <p class="hjelp">Klikk på en kategori for å endre navnet. Klikk på en rute for å skrive spørsmål og svar, og for å legge inn musikk eller bilde.
+    <p class="hjelp">Spørsmålene er felles for alle brukerne. Klikk på en kategori for å endre navnet. Klikk på en rute for å skrive spørsmål og svar, og for å legge inn musikk eller bilde.
       Ruter med ⚠️ mangler noe.</p>
     <p id="fil-advarsel" class="mangler skjult">Redigering virker bare når spillet er startet med <code>start.bat</code>.</p>
     <main>
       <section id="brett" class="rediger-brett"></section>
     </main>
+  </div>
+
+  <!-- Brukere -->
+  <div id="brukere-modal" class="modal skjult">
+    <div class="modal-boks skjema">
+      <h2>👥 Brukere</h2>
+      <p id="brukere-antall" class="hjelp"></p>
+      <div id="brukerliste"></div>
+      <div class="knapperad"><button id="brukere-lukk" class="knapp gronn">Lukk</button></div>
+    </div>
   </div>
 
   <!-- Rediger kategori -->
@@ -88,7 +99,7 @@
     </div>
   </div>
 
-  <script src="questions.js"></script>
-  <script src="rediger.js"></script>
+  <script src="/questions.js"></script>
+  <script src="/rediger.js"></script>
 </body>
 </html>

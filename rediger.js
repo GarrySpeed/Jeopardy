@@ -55,7 +55,7 @@ function lagSno() {
 async function hent() {
   try {
     const svar = await fetch("api/innhold", { cache: "no-store" });
-    if (svar.status === 401) { location.href = "logg-inn.html?neste=/rediger.html"; return; }
+    if (svar.status === 401) { location.href = "/logg-inn.html?admin=1"; return; }
     if (!svar.ok) throw new Error();
     data = await svar.json();
   } catch {
@@ -90,7 +90,7 @@ async function lagre() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(data)
     });
-    if (svar.status === 401) { location.href = "logg-inn.html?neste=/rediger.html"; return; }
+    if (svar.status === 401) { location.href = "/logg-inn.html?admin=1"; return; }
     if (!svar.ok) throw new Error((await svar.json()).feil || "Ukjent feil");
     ulagret = false;
     settStatus("✔ Lagret", "ok");
@@ -102,7 +102,7 @@ async function lagre() {
 async function lastOpp(fil) {
   const svar = await fetch("api/opplasting?navn=" + encodeURIComponent(fil.name), { method: "POST", body: fil });
   const svarData = await svar.json();
-  if (svar.status === 401) throw new Error("Du er logget ut. Last siden på nytt og logg inn.");
+  if (svar.status === 401) throw new Error("Du er logget ut som administrator. Last siden på nytt og logg inn.");
   if (!svar.ok) throw new Error(svarData.feil || "Opplastingen feilet");
   return svarData.fil;
 }
@@ -274,7 +274,41 @@ function lukkSporsmal(lagreEndring) {
   aktivSp = null;
 }
 
+// ---------- Brukere ----------
+async function visBrukere() {
+  $("brukere-modal").classList.remove("skjult");
+  const liste = $("brukerliste");
+  liste.innerHTML = "<p>Henter …</p>";
+  try {
+    const svar = await fetch("/api/brukere", { cache: "no-store" });
+    if (svar.status === 401) { location.href = "/logg-inn.html?admin=1"; return; }
+    const data = await svar.json();
+    $("brukere-antall").textContent = `${data.brukere.length} av maks ${data.maks} kontoer`;
+    if (!data.brukere.length) { liste.innerHTML = "<p>Ingen har laget konto ennå.</p>"; return; }
+    liste.innerHTML = "";
+    for (const b of data.brukere) {
+      const rad = document.createElement("div");
+      rad.className = "bruker-rad";
+      rad.innerHTML = `<b>${esc(b.navn)}</b>
+        <span>${new Date(b.opprettet).toLocaleDateString("no-NO")}${b.harSpill ? " · har et spill" : ""}</span>
+        <a href="/t/${encodeURIComponent(b.navn)}" target="_blank" class="knapp sekundar liten">📺 Tavle</a>
+        <button class="knapp liten">🗑 Slett</button>`;
+      rad.querySelector("button").onclick = async () => {
+        if (!confirm(`Slette kontoen «${b.navn}» og spillet til brukeren?`)) return;
+        const s = await fetch("/api/brukere/" + encodeURIComponent(b.navn), { method: "DELETE" });
+        if (!s.ok) return alert((await s.json()).feil || "Kunne ikke slette.");
+        visBrukere();
+      };
+      liste.appendChild(rad);
+    }
+  } catch {
+    liste.innerHTML = "<p>Kunne ikke hente brukerne.</p>";
+  }
+}
+
 // ---------- Hendelser ----------
+$("vis-brukere").onclick = visBrukere;
+$("brukere-lukk").onclick = () => $("brukere-modal").classList.add("skjult");
 $("lagre").onclick = lagre;
 $("ny-kategori").onclick = leggTilKategori;
 $("k-ferdig").onclick = () => lukkKategori(true);
@@ -313,6 +347,7 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") {
     if (!$("sp-modal").classList.contains("skjult")) lukkSporsmal(false);
     if (!$("kat-modal").classList.contains("skjult")) lukkKategori(false);
+    $("brukere-modal").classList.add("skjult");
   }
   if (e.key === "s" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); lagre(); }
 });

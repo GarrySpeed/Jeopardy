@@ -4,17 +4,17 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Jule-Jeopardy – tavle</title>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="/style.css">
 </head>
 <body class="tavle">
   <div id="sno"></div>
 
   <div id="spill">
     <header>
-      <h1>🎅 Jule-Jeopardy 🎁</h1>
+      <h1>🎅 Jule-Jeopardy 🎁 <small id="spillnavn" class="spillnavn"></small></h1>
       <div class="knapperad">
         <span id="tilkobling" class="lagre-status"></span>
-        <a href="logg-inn.html?neste=/" class="knapp sekundar liten">🔑 Spilleder</a>
+        <a href="/logg-inn.html" class="knapp sekundar liten">🔑 Spilleder</a>
       </div>
     </header>
     <main>
@@ -29,8 +29,8 @@
   <div id="venter" class="skjerm skjult">
     <div class="oppsett-boks">
       <h1>🎄 Jule-Jeopardy 🎄</h1>
-      <p>Venter på at spillederen starter spillet …</p>
-      <a href="logg-inn.html?neste=/" class="knapp sekundar liten">🔑 Spilleder</a>
+      <p id="vente-tekst">Venter på at spillederen starter spillet …</p>
+      <a href="/logg-inn.html" class="knapp sekundar liten">🔑 Spilleder</a>
     </div>
   </div>
 
@@ -47,6 +47,6 @@
     </div>
   </div>
 
-  <script src="tavle.js"></script>
+  <script src="/tavle.js"></script>
 </body>
 </html>

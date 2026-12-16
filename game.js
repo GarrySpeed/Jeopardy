@@ -53,9 +53,9 @@ function lagre() {
   localStorage.setItem(LAGRING, JSON.stringify(tilstand));
   lagretSpill = tilstand;
   if (!PAA_SERVER) return;
-  fetch("api/spill", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(tilstand) })
+  fetch("/api/spill", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(tilstand) })
     .then((svar) => {
-      if (svar.status === 401) location.href = "logg-inn.html?neste=/";
+      if (svar.status === 401) location.href = "/logg-inn.html";
       visTilkobling(svar.ok);
     })
     .catch(() => visTilkobling(false));
@@ -70,8 +70,8 @@ function visTilkobling(ok) {
 async function hentLagretSpill() {
   if (PAA_SERVER) {
     try {
-      const svar = await fetch("api/spill", { cache: "no-store" });
-      if (svar.status === 401) { location.href = "logg-inn.html?neste=/"; return null; }
+      const svar = await fetch("/api/spill", { cache: "no-store" });
+      if (svar.status === 401) { location.href = "/logg-inn.html"; return null; }
       if (svar.ok) return await svar.json();
     } catch {}
   }
@@ -402,14 +402,41 @@ document.addEventListener("keydown", (e) => {
 async function hentInnhold() {
   if (location.protocol === "file:") return;
   try {
-    const svar = await fetch("api/innhold", { cache: "no-store" });
-    if (svar.status === 401) { location.href = "logg-inn.html?neste=/"; return; }
+    const svar = await fetch("/api/innhold", { cache: "no-store" });
+    if (svar.status === 401) { location.href = "/logg-inn.html"; return; }
     if (svar.ok) KATEGORIER = (await svar.json()).kategorier;
   } catch {}
 }
 
 lagSno();
-Promise.all([hentInnhold(), hentLagretSpill()]).then(([, lagret]) => {
+// Hvem er logget inn? Viser lenken til tavlen og knappene som passer.
+async function hentMeg() {
+  if (!PAA_SERVER) return;
+  try {
+    const meg = await (await fetch("/api/meg", { cache: "no-store" })).json();
+    if (!meg.bruker) { location.href = "/logg-inn.html"; return; }
+    const adresse = location.origin + "/t/" + meg.bruker;
+    $("min-tavle").href = "/t/" + meg.bruker;
+    $("tavle-adresse").textContent = adresse;
+    $("del-boks").classList.remove("skjult");
+    $("innlogget-som").textContent = "Logget inn som " + meg.bruker + (meg.admin ? " (administrator)" : "");
+    $("vis-media").classList.toggle("skjult", !meg.admin);
+    $("rediger-knapp").classList.toggle("skjult", !meg.admin);
+    $("kopier").onclick = async () => {
+      try { await navigator.clipboard.writeText(adresse); $("kopier").textContent = "✔ Kopiert"; }
+      catch { prompt("Kopier adressen:", adresse); }
+    };
+  } catch {}
+}
+async function loggUt() {
+  await fetch("/api/logg-ut", { method: "POST" }).catch(() => {});
+  localStorage.removeItem(LAGRING);
+  location.href = "/";
+}
+$("logg-ut").onclick = loggUt;
+$("logg-ut-start").onclick = loggUt;
+
+Promise.all([hentInnhold(), hentLagretSpill(), hentMeg()]).then(([, lagret]) => {
   lagretSpill = lagret;
   // Kommer du tilbake fra redigeringssiden, fortsetter spillet der du var.
   if (new URLSearchParams(location.search).has("fortsett") && lagret && lagret.lag && lagret.lag.length) {

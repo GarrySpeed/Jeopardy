@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Jule-Jeopardy</title>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="/style.css">
 </head>
 <body>
   <div id="sno"></div>
@@ -21,7 +21,15 @@
       </div>
       <button id="start" class="knapp stor">Start spillet</button>
       <button id="fortsett" class="knapp sekundar skjult">Fortsett forrige spill</button>
-      <a id="vis-media" class="knapp sekundar" href="rediger.html">✏️ Rediger spillet</a>
+      <div id="del-boks" class="del-boks skjult">
+        <p>Publikum ser spillet ditt på:</p>
+        <div class="knapperad"><code id="tavle-adresse"></code><button id="kopier" class="knapp sekundar liten">📋 Kopier</button></div>
+      </div>
+      <div class="knapperad">
+        <a id="vis-media" class="knapp sekundar skjult" href="/rediger.html">✏️ Rediger spørsmålene</a>
+        <button id="logg-ut-start" class="knapp sekundar liten">Logg ut</button>
+      </div>
+      <p id="innlogget-som" class="hjelp"></p>
       <p id="fil-advarsel" class="mangler skjult">Spotify og redigering virker bare når spillet er startet med <code>start.bat</code>.</p>
     </div>
   </div>
@@ -32,9 +40,10 @@
       <h1>🎅 Jule-Jeopardy 🎁</h1>
       <div class="knapperad">
         <span id="tilkobling" class="lagre-status feil"></span>
-        <a href="tavle.html" target="_blank" class="knapp sekundar liten" title="Åpne tavlen som publikum ser">📺 Tavle</a>
-        <a href="rediger.html" class="knapp sekundar liten" title="Poengene er lagret. Velg «Fortsett forrige spill» når du kommer tilbake.">✏️ Rediger</a>
+        <a href="/" id="min-tavle" target="_blank" class="knapp sekundar liten" title="Åpne tavlen som publikum ser">📺 Tavle</a>
+        <a href="/rediger.html" id="rediger-knapp" class="knapp sekundar liten skjult" title="Poengene er lagret. Velg «Fortsett forrige spill» når du kommer tilbake.">✏️ Rediger</a>
         <button id="nytt-spill" class="knapp sekundar liten">Nytt spill</button>
+        <button id="logg-ut" class="knapp sekundar liten">Logg ut</button>
       </div>
     </header>
     <main>
@@ -68,8 +77,8 @@
     </div>
   </div>
 
-  <script src="questions.js"></script>
-  <script src="game.js"></script>
+  <script src="/questions.js"></script>
+  <script src="/game.js"></script>
   <script src="https://open.spotify.com/embed/iframe-api/v1" async></script>
 </body>
 </html>

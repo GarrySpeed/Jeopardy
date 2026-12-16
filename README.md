@@ -46,13 +46,17 @@ Siden ser ut som spillbrettet:
 - Resultatene står til høyre. Juster poeng med −100 / +100 ved behov.
 - Spillet lagres automatisk. Bruk **Fortsett forrige spill** hvis du lukker nettleseren.
 
-## Spilleder og tavle for publikum
-- **Spilleder** styrer spillet på startsiden (`/`). Med passord må du logge inn først.
-- **Publikum** åpner tavlen (`/tavle.html`). Tavlen viser brettet, poengene og spørsmålet som er åpent.
-  Den oppdateres med en gang spillederen gjør noe. Svaret vises først når spillederen trykker **Vis svar**.
-  I «bit for bit» ser publikum de samme bitene som spillederen.
-- Musikken spilles bare hos spillederen. Publikum ser «Lytt godt …».
-- Knappen **📺 Tavle** i spillet åpner tavlen i en ny fane.
+## Brukere, spill og tavler
+- **Startsiden** (`/`) har knappene **Logg inn** og **Lag konto**, og et felt der publikum skriver brukernavnet til spillederen.
+- **Alle kan lage konto.** Brukernavnet har 2–20 tegn (a–z, tall og bindestrek), og passordet har minst 4 tegn.
+- **Hver bruker har sitt eget spill** med egne lag og poeng. Flere spill kan pågå samtidig.
+- **Hver bruker har sin egen tavle** for publikum: `/t/<brukernavn>`. Adressen vises på startsiden til spillet, med en knapp for å kopiere den.
+  Tavlen oppdateres med en gang. Svaret vises først når spillederen trykker **Vis svar**.
+  I «bit for bit» ser publikum de samme bitene som spillederen. Musikken spilles bare hos spillederen.
+- **Spørsmålene er felles.** Bare administratoren kan endre dem. Administratoren logger inn via lenken **Administrator** på innloggingssiden med `PASSORD`.
+  På redigeringssiden viser **👥 Brukere** alle kontoene. Der kan administratoren åpne tavlene og slette kontoer.
+- Alle som har en konto, kan se svarene i sitt eget spill. Gi derfor ikke publikum konto hvis svarene skal være hemmelige.
+- Lokalt (uten `PASSORD`) har alle tilgang til redigeringssiden.
 
 ## Legg spillet ut på Railway
 1. Installer Railway-programmet: `npm install -g @railway/cli`
@@ -61,9 +65,9 @@ Siden ser ut som spillbrettet:
 4. Last opp spillet: `railway up`
 5. I Railway (nettsiden), på tjenesten:
    - **Variables:** legg til `PASSORD` (passordet til spilleder) og `DATA_DIR` = `/data`.
-   - **Volume:** legg til en lagringsdisk med «Mount path» `/data`. Her lagres spørsmål, opplastede filer og poeng.
+   - **Volume:** legg til en lagringsdisk med «Mount path» `/data`. Her lagres spørsmål, opplastede filer, kontoer og spill.
    - **Settings → Networking:** trykk **Generate Domain** for å få en nettadresse.
-6. Del adressen med publikum. Den viser tavlen. Spilleder trykker **🔑 Spilleder** og logger inn.
+6. Åpne adressen og lag en konto. Publikum åpner `/t/<brukernavnet ditt>`.
 
 Når du har endret noe i koden, kjører du `railway up` igjen.
 Innholdet du har lagret på Railway (på lagringsdisken), blir ikke overskrevet.
@@ -71,6 +75,7 @@ Innholdet du har lagret på Railway (på lagringsdisken), blir ikke overskrevet.
 ### Miljøvariabler
 | Navn | Betydning |
 |---|---|
-| `PASSORD` | Passord for spilleder og redigering. Uten passord kan ingen styre spillet på Railway. |
+| `PASSORD` | Administratorpassordet for å endre spørsmålene. Uten passord kan ingen endre spørsmålene på Railway. |
+| `MAKS_BRUKERE` | Største antall kontoer (standard 200). |
 | `DATA_DIR` | Mappen for lagrede data. Sett den til stien til lagringsdisken (`/data`). |
 | `PORT` | Settes av Railway. Lokalt brukes 8080. |

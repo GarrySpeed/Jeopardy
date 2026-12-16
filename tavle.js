@@ -2,6 +2,8 @@
 const $ = (id) => document.getElementById(id);
 let forrige = null;      // forrige tilstand, for å se hva som endret seg
 let bildeNokkel = "";    // hvilket bilde som vises nå
+// Tavlen hører til brukeren i adressen: /t/<brukernavn>
+const BRUKER = decodeURIComponent(location.pathname.split("/")[2] || "").toLowerCase();
 
 function esc(t) {
   return String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -83,7 +85,7 @@ function tegnSporsmal(a) {
       bildeNokkel = nokkel;
       media.innerHTML = `
         <div class="bit-ramme">
-          <img src="${esc(a.bilde)}" alt="">
+          <img src="/${esc(a.bilde)}" alt="">
           <div class="bit-rutenett" id="bit-rutenett"
             style="grid-template-columns:repeat(${a.kolonner},1fr);grid-template-rows:repeat(${a.rader},1fr)"></div>
         </div>`;
@@ -110,6 +112,11 @@ function tegnSporsmal(a) {
 }
 
 function tegn(t) {
+  $("spillnavn").textContent = BRUKER ? "– " + BRUKER : "";
+  document.title = "Jule-Jeopardy – " + BRUKER;
+  $("vente-tekst").textContent = t.finnes === false
+    ? "Fant ikke noe spill med brukernavnet «" + BRUKER + "»."
+    : "Venter på at " + BRUKER + " starter spillet …";
   const startet = t.startet && t.lag.length;
   $("venter").classList.toggle("skjult", !!startet);
   $("spill").classList.toggle("skjult", !startet);
@@ -122,10 +129,18 @@ function tegn(t) {
 
 // ---------- Sanntid ----------
 function kobleTil() {
-  const kilde = new EventSource("api/hendelser");
+  if (!BRUKER) { tegn({ finnes: false, startet: false }); return; }
+  const kilde = new EventSource("/api/hendelser?bruker=" + encodeURIComponent(BRUKER));
   kilde.onopen = () => { $("tilkobling").textContent = ""; };
   kilde.onmessage = (e) => { try { tegn(JSON.parse(e.data)); } catch {} };
-  kilde.onerror = () => { $("tilkobling").textContent = "⚠️ Kobler til på nytt …"; };
+  kilde.onerror = async () => {
+    // Finnes ikke spillet, stopper vi forsøkene. Ellers prøver nettleseren igjen selv.
+    try {
+      const t = await (await fetch("/api/tavle?bruker=" + encodeURIComponent(BRUKER))).json();
+      if (t.finnes === false) { kilde.close(); tegn(t); return; }
+    } catch {}
+    $("tilkobling").textContent = "⚠️ Kobler til på nytt …";
+  };
 }
 
 lagSno();

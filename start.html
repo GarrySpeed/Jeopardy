@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Jule-Jeopardy</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div id="sno"></div>
+  <div class="skjerm">
+    <div class="oppsett-boks start-boks">
+      <h1>🎄 Jule-Jeopardy 🎄</h1>
+      <p>Lag ditt eget julequiz-spill. Publikum følger med på sin egen skjerm.</p>
+      <div class="knapperad">
+        <a href="/logg-inn.html" class="knapp stor">Logg inn</a>
+        <a href="/logg-inn.html?ny=1" class="knapp stor gronn">Lag konto</a>
+      </div>
+      <form id="se-spill" class="se-spill">
+        <p>Skal du se på et spill? Skriv brukernavnet til spillederen:</p>
+        <div class="knapperad">
+          <input type="text" id="spiller" placeholder="Brukernavn" autocomplete="off" autocapitalize="none">
+          <button type="submit" class="knapp sekundar">📺 Se spillet</button>
+        </div>
+      </form>
+    </div>
+  </div>
+  <script>
+    for (let i = 0; i < 40; i++) {
+      const f = document.createElement("div");
+      f.className = "fnugg";
+      f.textContent = Math.random() > 0.5 ? "❄" : "•";
+      f.style.left = Math.random() * 100 + "vw";
+      f.style.fontSize = 8 + Math.random() * 16 + "px";
+      f.style.animationDuration = 6 + Math.random() * 10 + "s";
+      f.style.animationDelay = -Math.random() * 15 + "s";
+      document.getElementById("sno").appendChild(f);
+    }
+    document.getElementById("se-spill").onsubmit = (e) => {
+      e.preventDefault();
+      const navn = document.getElementById("spiller").value.trim().toLowerCase();
+      if (navn) location.href = "/t/" + encodeURIComponent(navn);
+    };
+  </script>
+</body>
+</html>

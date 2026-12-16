@@ -1,13 +1,14 @@
-// Webserver for Jule-Jeopardy.
-// - Viser spillet for spilleder og en tavle for alle andre.
-// - Lagrer innholdet fra redigeringssiden og spillet som pågår (poeng, brukte ruter).
-// - Sender endringer til alle tavler med en gang (Server-Sent Events).
+// Webserver for Jule-Jeopardy med flere brukere.
+// - Hver bruker har egen konto, egne lag og poeng, og en egen tavle for publikum (/t/<brukernavn>).
+// - Spørsmålene er felles. Bare administratoren (med PASSORD) kan endre dem.
+// - Endringer sendes til tavlene med en gang (Server-Sent Events).
 //
 // Miljøvariabler:
 //   PORT      Porten serveren lytter på (Railway setter denne selv). Standard 8080.
-//   PASSORD   Passord for spilleder og redigering. Må settes når spillet ligger på nettet.
+//   PASSORD   Administratorpassord for å endre spørsmålene. Lokalt uten passord er redigering åpen.
 //   DATA_DIR  Mappe for lagrede data (Railway: stien til lagringsdisken, for eksempel /data).
 //   HOST      Adressen serveren lytter på. Standard 127.0.0.1 lokalt og 0.0.0.0 på Railway.
+//   MAKS_BRUKERE  Største antall kontoer. Standard 200.
 const http = require("http");
 const fs = require("fs");
 const path = require("path");
@@ -18,14 +19,20 @@ const PAA_RAILWAY = !!process.env.RAILWAY_ENVIRONMENT;
 const PORT = Number(process.env.PORT) || 8080;
 const HOST = process.env.HOST || (PAA_RAILWAY ? "0.0.0.0" : "127.0.0.1");
 const PASSORD = process.env.PASSORD || "";
+const MAKS_BRUKERE = Number(process.env.MAKS_BRUKERE) || 200;
 const ROT = __dirname;
 const DATA = process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) : ROT;
 const INNHOLD = path.join(DATA, "innhold.json");
-const SPILL = path.join(DATA, "spill.json");
+const BRUKERE = path.join(DATA, "brukere.json");
+const OKTER = path.join(DATA, "okter.json");
+const SPILLMAPPE = path.join(DATA, "spill");
 const OPPLASTET = process.env.DATA_DIR ? path.join(DATA, "opplastet") : path.join(ROT, "media", "opplastet");
 const MAKS_FIL = 50 * 1024 * 1024;
-const KAKE = "jj_spilleder";
-const TOKEN = PASSORD ? crypto.createHmac("sha256", PASSORD).update("jule-jeopardy-spilleder").digest("hex") : "";
+const OKT_DAGER = 30;
+const ADMIN_KAKE = "jj_admin";
+const BRUKER_KAKE = "jj_okt";
+const ADMIN_TOKEN = PASSORD ? crypto.createHmac("sha256", PASSORD).update("jule-jeopardy-admin").digest("hex") : "";
+const NAVN_REGEL = /^[a-z0-9][a-z0-9-]{1,19}$/;
 
 const TYPER = {
   ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
@@ -34,12 +41,14 @@ const TYPER = {
   ".gif": "image/gif", ".webp": "image/webp",
   ".mp3": "audio/mpeg", ".m4a": "audio/mp4", ".wav": "audio/wav", ".ogg": "audio/ogg"
 };
-// Bare disse filene kan hentes direkte. Alt annet (server.js, data-filer) er stengt.
-const OFFENTLIGE = new Set(["tavle.html", "tavle.js", "logg-inn.html", "style.css"]);
-const SPILLEDER = new Set(["index.html", "rediger.html", "game.js", "rediger.js", "questions.js"]);
+// Filer alle kan hente, filer som krever innlogget bruker, og filer bare for administrator.
+const OFFENTLIGE = new Set(["start.html", "tavle.html", "tavle.js", "logg-inn.html", "style.css"]);
+const FOR_BRUKERE = new Set(["index.html", "game.js", "questions.js"]);
+const FOR_ADMIN = new Set(["rediger.html", "rediger.js"]);
 
 // ---------- Oppstart av datamappen ----------
 fs.mkdirSync(OPPLASTET, { recursive: true });
+fs.mkdirSync(SPILLMAPPE, { recursive: true });
 if (!fs.existsSync(INNHOLD) && fs.existsSync(path.join(ROT, "innhold.json"))) {
   fs.copyFileSync(path.join(ROT, "innhold.json"), INNHOLD);
 }
@@ -47,20 +56,52 @@ if (!fs.existsSync(INNHOLD) && fs.existsSync(path.join(ROT, "innhold.json"))) {
 const lokaleOpplastinger = path.join(ROT, "media", "opplastet");
 if (process.env.DATA_DIR && fs.existsSync(lokaleOpplastinger)) {
   for (const f of fs.readdirSync(lokaleOpplastinger)) {
-    const mål = path.join(OPPLASTET, f);
-    if (!fs.existsSync(mål)) fs.copyFileSync(path.join(lokaleOpplastinger, f), mål);
+    const maal = path.join(OPPLASTET, f);
+    if (!fs.existsSync(maal)) fs.copyFileSync(path.join(lokaleOpplastinger, f), maal);
   }
 }
 
-// ---------- Hjelp ----------
+// ---------- Filhjelp ----------
 function lesJsonFil(fil, standard) {
   try { return JSON.parse(fs.readFileSync(fil, "utf8")); } catch { return standard; }
 }
 function skrivJsonFil(fil, data) {
-  const tmp = fil + ".tmp";
+  const tmp = fil + "." + crypto.randomBytes(4).toString("hex") + ".tmp";
   fs.writeFileSync(tmp, JSON.stringify(data, null, 2));
   fs.renameSync(tmp, fil);
 }
+function spillFil(bruker) { return path.join(SPILLMAPPE, bruker + ".json"); }
+
+// Brukere og økter holdes i minnet og skrives til disken ved endring.
+let brukere = lesJsonFil(BRUKERE, {});
+let okter = lesJsonFil(OKTER, {});
+function lagreBrukere() { skrivJsonFil(BRUKERE, brukere); }
+function lagreOkter() { skrivJsonFil(OKTER, okter); }
+function ryddOkter() {
+  const naa = Date.now();
+  let endret = false;
+  for (const [t, o] of Object.entries(okter)) {
+    if (o.utloper < naa || !brukere[o.bruker]) { delete okter[t]; endret = true; }
+  }
+  if (endret) lagreOkter();
+}
+ryddOkter();
+setInterval(ryddOkter, 60 * 60 * 1000);
+
+// ---------- Passord ----------
+function lagHash(passord, salt = crypto.randomBytes(16).toString("hex")) {
+  return { salt, hash: crypto.scryptSync(String(passord), salt, 32).toString("hex") };
+}
+function riktigPassord(passord, lagret) {
+  const { hash } = lagHash(passord, lagret.salt);
+  return likeTekster(hash, lagret.hash);
+}
+function likeTekster(a, b) {
+  const x = Buffer.from(String(a)), y = Buffer.from(String(b));
+  return x.length === y.length && crypto.timingSafeEqual(x, y);
+}
+
+// ---------- Forespørsler ----------
 function svarJson(res, kode, data, ekstra = {}) {
   res.writeHead(kode, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", ...ekstra });
   res.end(JSON.stringify(data));
@@ -78,6 +119,9 @@ function lesKropp(req, maks) {
     req.on("error", feil);
   });
 }
+async function lesJsonKropp(req, maks) {
+  return JSON.parse((await lesKropp(req, maks)).toString("utf8") || "{}");
+}
 function lesKaker(req) {
   const ut = {};
   (req.headers.cookie || "").split(";").forEach((d) => {
@@ -86,36 +130,60 @@ function lesKaker(req) {
   });
   return ut;
 }
-function likeTekster(a, b) {
-  const x = Buffer.from(String(a)), y = Buffer.from(String(b));
-  return x.length === y.length && crypto.timingSafeEqual(x, y);
+function erHttps(req) { return req.headers["x-forwarded-proto"] === "https"; }
+function kake(req, navn, verdi, sekunder) {
+  return `${navn}=${verdi}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${sekunder}${erHttps(req) ? "; Secure" : ""}`;
 }
-// Er dette spillederen? Lokalt uten passord er alle spilledere.
-function erSpilleder(req) {
-  if (!PASSORD) return !PAA_RAILWAY;
-  return likeTekster(lesKaker(req)[KAKE] || "", TOKEN);
+function ipFra(req) {
+  return String(req.headers["x-forwarded-for"] || req.socket.remoteAddress || "").split(",")[0].trim();
 }
-function erHttps(req) {
-  return req.headers["x-forwarded-proto"] === "https";
+
+// Hvem er innlogget?
+function innloggetBruker(req) {
+  const t = lesKaker(req)[BRUKER_KAKE];
+  const o = t && okter[t];
+  if (!o || o.utloper < Date.now() || !brukere[o.bruker]) return null;
+  return o.bruker;
 }
+function erAdmin(req) {
+  if (!PASSORD) return !PAA_RAILWAY;   // lokalt uten passord er redigering åpen
+  return likeTekster(lesKaker(req)[ADMIN_KAKE] || "", ADMIN_TOKEN);
+}
+
+// Enkel grense mot for mange forsøk fra samme adresse.
+const forsok = new Map();
+function forMangeForsok(nokkel, maks, minutter) {
+  const naa = Date.now();
+  const liste = (forsok.get(nokkel) || []).filter((t) => naa - t < minutter * 60000);
+  liste.push(naa);
+  forsok.set(nokkel, liste);
+  return liste.length > maks;
+}
+setInterval(() => forsok.clear(), 6 * 60 * 60 * 1000);
+const vent = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// ---------- Kontroll av data ----------
 function gyldigInnhold(d) {
   return d && Array.isArray(d.kategorier) && d.kategorier.length > 0 &&
     d.kategorier.every((k) => typeof k.navn === "string" && Array.isArray(k.sporsmal));
 }
 function gyldigSpill(d) {
-  return d && Array.isArray(d.lag) && Array.isArray(d.brukt) &&
-    d.lag.every((l) => typeof l.navn === "string" && Number.isFinite(l.poeng));
+  return d && Array.isArray(d.lag) && Array.isArray(d.brukt) && d.lag.length <= 20 &&
+    d.lag.every((l) => typeof l.navn === "string" && l.navn.length <= 60 && Number.isFinite(l.poeng)) &&
+    d.brukt.every((b) => typeof b === "string" && b.length <= 10);
 }
 
-// ---------- Tavle for alle (uten svar) ----------
-function lagTavle() {
+// ---------- Tavle for publikum (uten svar) ----------
+function lagTavle(bruker) {
   const innhold = lesJsonFil(INNHOLD, { kategorier: [] });
-  const spill = lesJsonFil(SPILL, null);
   const kategorier = innhold.kategorier.map((k) => ({
     navn: k.navn, undertittel: k.undertittel || "", type: k.type || "tekst",
     poeng: k.sporsmal.map((s) => s.poeng)
   }));
-  if (!spill || !gyldigSpill(spill)) return { kategorier, startet: false, lag: [], brukt: [], aktiv: null };
+  const finnes = !!brukere[bruker];
+  const spill = finnes ? lesJsonFil(spillFil(bruker), null) : null;
+  const tom = { bruker, finnes, kategorier, startet: false, lag: [], brukt: [], aktiv: null };
+  if (!spill || !gyldigSpill(spill)) return tom;
   let aktiv = null;
   const a = spill.aktiv;
   const kat = a && innhold.kategorier[a.k];
@@ -126,99 +194,169 @@ function lagTavle() {
       poeng: sp.poeng, tekst: sp.tekst || "", svarVist: !!a.svarVist,
       svar: a.svarVist ? sp.svar || "" : null,
       bilde: kat.type === "bit" ? sp.fil || null : null,
-      biter: Array.isArray(a.biter) ? a.biter : [],
+      biter: Array.isArray(a.biter) ? a.biter.filter(Number.isInteger) : [],
       kolonner: 6, rader: 4
     };
   }
-  return { kategorier, startet: true, lag: spill.lag, brukt: spill.brukt, aktiv };
+  return { ...tom, startet: true, lag: spill.lag, brukt: spill.brukt, aktiv };
 }
 
 // ---------- Sanntid ----------
-const lyttere = new Set();
-function sendTilAlle() {
-  const data = `data: ${JSON.stringify(lagTavle())}\n\n`;
-  for (const res of lyttere) res.write(data);
+const lyttere = new Map();   // brukernavn -> Set med åpne tavler
+function sendTil(bruker) {
+  const set = lyttere.get(bruker);
+  if (!set || !set.size) return;
+  const data = `data: ${JSON.stringify(lagTavle(bruker))}\n\n`;
+  for (const res of set) res.write(data);
 }
-setInterval(() => { for (const res of lyttere) res.write(": hold\n\n"); }, 25000);
+function sendTilAlle() { for (const bruker of lyttere.keys()) sendTil(bruker); }
+setInterval(() => {
+  for (const set of lyttere.values()) for (const res of set) res.write(": hold\n\n");
+}, 25000);
 
 // ---------- API ----------
 async function api(req, res, sti) {
-  const spilleder = erSpilleder(req);
-  const krevSpilleder = () => {
-    if (spilleder) return false;
-    svarJson(res, 401, { feil: PASSORD ? "Du må logge inn som spilleder." : "PASSORD er ikke satt på serveren." });
-    return true;
-  };
+  const url = new URL(req.url, "http://x");
+  const bruker = innloggetBruker(req);
+  const admin = erAdmin(req);
+  const nekt = (tekst) => svarJson(res, 401, { feil: tekst });
   try {
-    if (sti === "/api/status" && req.method === "GET") {
-      return svarJson(res, 200, { spilleder, passordKreves: !!PASSORD });
+    // ----- Åpent for alle -----
+    if (sti === "/api/meg" && req.method === "GET") {
+      return svarJson(res, 200, { bruker, admin, adminPassordKreves: !!PASSORD });
+    }
+    if (sti === "/api/lag-konto" && req.method === "POST") {
+      const { brukernavn, passord } = await lesJsonKropp(req, 10000);
+      const navn = String(brukernavn || "").trim().toLowerCase();
+      if (!NAVN_REGEL.test(navn)) {
+        return svarJson(res, 400, { feil: "Brukernavnet må ha 2–20 tegn: små bokstaver a–z, tall og bindestrek." });
+      }
+      if (String(passord || "").length < 4) return svarJson(res, 400, { feil: "Passordet må ha minst 4 tegn." });
+      if (forMangeForsok("konto:" + ipFra(req), 5, 60)) {
+        return svarJson(res, 429, { feil: "For mange nye kontoer fra denne adressen. Prøv igjen senere." });
+      }
+      if (brukere[navn]) return svarJson(res, 409, { feil: "Brukernavnet er tatt. Velg et annet." });
+      if (Object.keys(brukere).length >= MAKS_BRUKERE) {
+        return svarJson(res, 403, { feil: "Det er ikke plass til flere kontoer." });
+      }
+      brukere[navn] = { ...lagHash(passord), opprettet: new Date().toISOString() };
+      lagreBrukere();
+      return loggInn(req, res, navn);
     }
     if (sti === "/api/logg-inn" && req.method === "POST") {
-      const { passord } = JSON.parse((await lesKropp(req, 10000)).toString("utf8") || "{}");
-      if (!PASSORD || !likeTekster(passord || "", PASSORD)) {
-        await new Promise((r) => setTimeout(r, 1000));
-        return svarJson(res, 401, { feil: "Feil passord." });
+      const { brukernavn, passord } = await lesJsonKropp(req, 10000);
+      const navn = String(brukernavn || "").trim().toLowerCase();
+      if (forMangeForsok("inn:" + ipFra(req), 20, 15)) {
+        return svarJson(res, 429, { feil: "For mange forsøk. Vent litt og prøv igjen." });
       }
-      const kake = `${KAKE}=${TOKEN}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${60 * 60 * 24 * 30}${erHttps(req) ? "; Secure" : ""}`;
-      return svarJson(res, 200, { ok: true }, { "Set-Cookie": kake });
+      if (!brukere[navn] || !riktigPassord(passord || "", brukere[navn])) {
+        await vent(800);
+        return nekt("Feil brukernavn eller passord.");
+      }
+      return loggInn(req, res, navn);
     }
     if (sti === "/api/logg-ut" && req.method === "POST") {
-      return svarJson(res, 200, { ok: true }, { "Set-Cookie": `${KAKE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0` });
+      const t = lesKaker(req)[BRUKER_KAKE];
+      if (t && okter[t]) { delete okter[t]; lagreOkter(); }
+      return svarJson(res, 200, { ok: true }, { "Set-Cookie": [kake(req, BRUKER_KAKE, "", 0), kake(req, ADMIN_KAKE, "", 0)] });
+    }
+    if (sti === "/api/admin-inn" && req.method === "POST") {
+      const { passord } = await lesJsonKropp(req, 10000);
+      if (forMangeForsok("admin:" + ipFra(req), 10, 15)) {
+        return svarJson(res, 429, { feil: "For mange forsøk. Vent litt og prøv igjen." });
+      }
+      if (!PASSORD || !likeTekster(passord || "", PASSORD)) { await vent(1000); return nekt("Feil passord."); }
+      return svarJson(res, 200, { ok: true }, { "Set-Cookie": kake(req, ADMIN_KAKE, ADMIN_TOKEN, OKT_DAGER * 86400) });
     }
     if (sti === "/api/tavle" && req.method === "GET") {
-      return svarJson(res, 200, lagTavle());
+      return svarJson(res, 200, lagTavle(String(url.searchParams.get("bruker") || "").toLowerCase()));
     }
     if (sti === "/api/hendelser" && req.method === "GET") {
+      const navn = String(url.searchParams.get("bruker") || "").toLowerCase();
+      if (!brukere[navn]) return svarJson(res, 404, { feil: "Fant ikke spillet." });
       res.writeHead(200, {
         "Content-Type": "text/event-stream; charset=utf-8", "Cache-Control": "no-cache, no-transform",
         Connection: "keep-alive", "X-Accel-Buffering": "no"
       });
-      res.write(`retry: 3000\ndata: ${JSON.stringify(lagTavle())}\n\n`);
-      lyttere.add(res);
-      req.on("close", () => lyttere.delete(res));
+      res.write(`retry: 3000\ndata: ${JSON.stringify(lagTavle(navn))}\n\n`);
+      if (!lyttere.has(navn)) lyttere.set(navn, new Set());
+      lyttere.get(navn).add(res);
+      req.on("close", () => {
+        const set = lyttere.get(navn);
+        if (set) { set.delete(res); if (!set.size) lyttere.delete(navn); }
+      });
       return;
     }
 
-    if (krevSpilleder()) return;
-
+    // ----- Innlogget bruker eller administrator -----
     if (sti === "/api/innhold" && req.method === "GET") {
-      if (!fs.existsSync(INNHOLD)) return svarJson(res, 404, { feil: "Ingen innhold.json" });
-      return svarJson(res, 200, lesJsonFil(INNHOLD, null));
+      if (!bruker && !admin) return nekt("Du må logge inn.");
+      return svarJson(res, 200, lesJsonFil(INNHOLD, { kategorier: [] }));
     }
+
+    // ----- Innlogget bruker -----
+    if (sti === "/api/spill") {
+      if (!bruker) return nekt("Du må logge inn.");
+      if (req.method === "GET") return svarJson(res, 200, lesJsonFil(spillFil(bruker), null));
+      if (req.method === "PUT") {
+        const data = await lesJsonKropp(req, 256 * 1024);
+        if (!gyldigSpill(data)) return svarJson(res, 400, { feil: "Ugyldig spill" });
+        skrivJsonFil(spillFil(bruker), data);
+        sendTil(bruker);
+        return svarJson(res, 200, { ok: true });
+      }
+    }
+
+    // ----- Bare administrator -----
+    if (!admin) return nekt(PASSORD ? "Bare administratoren har tilgang." : "PASSORD er ikke satt på serveren.");
+
     if (sti === "/api/innhold" && req.method === "PUT") {
-      const data = JSON.parse((await lesKropp(req, 5 * 1024 * 1024)).toString("utf8"));
+      const data = await lesJsonKropp(req, 5 * 1024 * 1024);
       if (!gyldigInnhold(data)) return svarJson(res, 400, { feil: "Ugyldig innhold" });
       if (fs.existsSync(INNHOLD)) fs.copyFileSync(INNHOLD, INNHOLD + ".bak");
       skrivJsonFil(INNHOLD, data);
       sendTilAlle();
       return svarJson(res, 200, { ok: true });
     }
-    if (sti === "/api/spill" && req.method === "GET") {
-      return svarJson(res, 200, lesJsonFil(SPILL, null));
-    }
-    if (sti === "/api/spill" && req.method === "PUT") {
-      const data = JSON.parse((await lesKropp(req, 1024 * 1024)).toString("utf8"));
-      if (!gyldigSpill(data)) return svarJson(res, 400, { feil: "Ugyldig spill" });
-      skrivJsonFil(SPILL, data);
-      sendTilAlle();
-      return svarJson(res, 200, { ok: true });
-    }
     if (sti === "/api/opplasting" && req.method === "POST") {
-      const navn = new URL(req.url, "http://x").searchParams.get("navn") || "fil";
+      const navn = url.searchParams.get("navn") || "fil";
       const ext = path.extname(navn).toLowerCase();
       if (!TYPER[ext] || !/^(image|audio)\//.test(TYPER[ext])) {
         return svarJson(res, 400, { feil: "Bare bilder og lydfiler kan lastes opp." });
       }
       const data = await lesKropp(req, MAKS_FIL);
-      // Tilfeldig filnavn, så navnet ikke røper svaret.
-      const filnavn = crypto.randomBytes(8).toString("hex") + ext;
+      const filnavn = crypto.randomBytes(8).toString("hex") + ext;   // navnet røper ikke svaret
       fs.writeFileSync(path.join(OPPLASTET, filnavn), data);
       return svarJson(res, 200, { fil: "media/opplastet/" + filnavn });
+    }
+    if (sti === "/api/brukere" && req.method === "GET") {
+      const liste = Object.entries(brukere).map(([navn, b]) => ({
+        navn, opprettet: b.opprettet, harSpill: fs.existsSync(spillFil(navn))
+      })).sort((a, b) => a.navn.localeCompare(b.navn));
+      return svarJson(res, 200, { brukere: liste, maks: MAKS_BRUKERE });
+    }
+    if (sti.startsWith("/api/brukere/") && req.method === "DELETE") {
+      const navn = sti.slice("/api/brukere/".length).toLowerCase();
+      if (!brukere[navn]) return svarJson(res, 404, { feil: "Fant ikke brukeren." });
+      delete brukere[navn];
+      lagreBrukere();
+      for (const [t, o] of Object.entries(okter)) if (o.bruker === navn) delete okter[t];
+      lagreOkter();
+      fs.rmSync(spillFil(navn), { force: true });
+      sendTil(navn);
+      return svarJson(res, 200, { ok: true });
     }
     svarJson(res, 404, { feil: "Ukjent adresse" });
   } catch (e) {
     svarJson(res, 500, { feil: e.message });
   }
+}
+
+function loggInn(req, res, navn) {
+  const token = crypto.randomBytes(32).toString("hex");
+  okter[token] = { bruker: navn, utloper: Date.now() + OKT_DAGER * 86400000 };
+  lagreOkter();
+  return svarJson(res, 200, { ok: true, bruker: navn }, { "Set-Cookie": kake(req, BRUKER_KAKE, token, OKT_DAGER * 86400) });
 }
 
 // ---------- Filer ----------
@@ -232,11 +370,16 @@ function sendFil(res, fil) {
     res.end(data);
   });
 }
+function videresend(res, til) { res.writeHead(302, { Location: til }); res.end(); }
 
 function filer(req, res, sti) {
-  const spilleder = erSpilleder(req);
+  const bruker = innloggetBruker(req);
+  const admin = erAdmin(req);
   let navn = sti.replace(/^\/+/, "");
-  if (navn === "") navn = spilleder ? "index.html" : "tavle.html";
+
+  // Tavle for en bruker: /t/<brukernavn>
+  if (/^t\/[^/]+\/?$/.test(navn)) return sendFil(res, path.join(ROT, "tavle.html"));
+  if (navn === "") return sendFil(res, path.join(ROT, bruker ? "index.html" : "start.html"));
 
   if (navn.startsWith("media/opplastet/")) {
     const fil = path.normalize(path.join(OPPLASTET, navn.slice("media/opplastet/".length)));
@@ -249,12 +392,14 @@ function filer(req, res, sti) {
     return sendFil(res, fil);
   }
   if (OFFENTLIGE.has(navn)) return sendFil(res, path.join(ROT, navn));
-  if (SPILLEDER.has(navn)) {
-    if (spilleder) return sendFil(res, path.join(ROT, navn));
-    if (navn.endsWith(".html")) {
-      res.writeHead(302, { Location: "/logg-inn.html?neste=" + encodeURIComponent("/" + navn) });
-      return res.end();
-    }
+  if (FOR_BRUKERE.has(navn)) {
+    if (bruker || (admin && navn === "questions.js")) return sendFil(res, path.join(ROT, navn));
+    if (navn.endsWith(".html")) return videresend(res, "/logg-inn.html");
+    res.writeHead(401); return res.end();
+  }
+  if (FOR_ADMIN.has(navn)) {
+    if (admin) return sendFil(res, path.join(ROT, navn));
+    if (navn.endsWith(".html")) return videresend(res, "/logg-inn.html?admin=1");
     res.writeHead(401); return res.end();
   }
   res.writeHead(404);
@@ -268,11 +413,10 @@ http.createServer((req, res) => {
   filer(req, res, sti);
 }).listen(PORT, HOST, () => {
   const url = `http://localhost:${PORT}`;
-  console.log(`Jule-Jeopardy kjører på ${url}`);
-  if (PAA_RAILWAY && !PASSORD) console.log("ADVARSEL: PASSORD er ikke satt. Ingen kan styre eller redigere spillet.");
-  if (PAA_RAILWAY && !process.env.DATA_DIR) console.log("ADVARSEL: DATA_DIR er ikke satt. Endringer forsvinner ved omstart.");
+  console.log(`Jule-Jeopardy kjører på ${url} (${Object.keys(brukere).length} brukere)`);
+  if (PAA_RAILWAY && !PASSORD) console.log("ADVARSEL: PASSORD er ikke satt. Ingen kan endre spørsmålene.");
+  if (PAA_RAILWAY && !process.env.DATA_DIR) console.log("ADVARSEL: DATA_DIR er ikke satt. Kontoer og spill forsvinner ved omstart.");
   if (!PAA_RAILWAY) {
-    console.log(`Tavle for publikum: ${url}/tavle.html`);
     console.log("Lukk dette vinduet for å stoppe spillet.");
     if (process.platform === "win32" && !process.argv.includes("--ingen-nettleser")) exec(`start "" "${url}"`);
   }

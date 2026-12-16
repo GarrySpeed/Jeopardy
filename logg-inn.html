@@ -4,37 +4,83 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Logg inn – Jule-Jeopardy</title>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="/style.css">
 </head>
 <body>
   <div id="sno"></div>
   <div class="skjerm">
     <form class="oppsett-boks" id="skjema">
-      <h1>🔑 Spilleder</h1>
-      <p>Skriv passordet for å styre og redigere spillet.</p>
-      <div id="lag-inndata"><input type="password" id="passord" placeholder="Passord" autocomplete="current-password" autofocus></div>
+      <h1 id="tittel">🔑 Logg inn</h1>
+      <p id="ingress">Logg inn for å styre ditt eget spill.</p>
+      <div id="lag-inndata">
+        <input type="text" id="brukernavn" placeholder="Brukernavn" autocomplete="username" autocapitalize="none" autofocus>
+        <input type="password" id="passord" placeholder="Passord" autocomplete="current-password">
+        <input type="password" id="passord2" placeholder="Skriv passordet en gang til" autocomplete="new-password" class="skjult">
+      </div>
+      <p id="hjelp" class="hjelp skjult">Brukernavnet blir en del av adressen til tavlen din. Bruk 2–20 tegn: små bokstaver a–z, tall og bindestrek.</p>
       <p id="feil" class="mangler skjult"></p>
-      <button type="submit" class="knapp stor">Logg inn</button>
-      <a href="tavle.html" class="knapp sekundar" style="display:block;margin:14px auto 0;width:fit-content">📺 Bare se på tavlen</a>
+      <button type="submit" class="knapp stor" id="send">Logg inn</button>
+      <p class="bytt"><a href="#" id="bytt">Har du ikke konto? Lag en her</a></p>
+      <p class="bytt"><a href="/">← Tilbake</a> · <a href="#" id="admin-lenke">Administrator</a></p>
     </form>
   </div>
   <script>
-    const neste = new URLSearchParams(location.search).get("neste") || "/";
-    const trygtNeste = neste.startsWith("/") && !neste.startsWith("//") ? neste : "/";
-    fetch("api/status").then((s) => s.json()).then((s) => {
-      if (s.spilleder) location.replace(trygtNeste);
-      else if (!s.passordKreves) visFeil("Passord er ikke satt på serveren. Se README.");
-    }).catch(() => {});
-    function visFeil(t) { const f = document.getElementById("feil"); f.textContent = t; f.classList.remove("skjult"); }
-    document.getElementById("skjema").onsubmit = async (e) => {
+    const sok = new URLSearchParams(location.search);
+    let modus = sok.has("admin") ? "admin" : sok.has("ny") ? "ny" : "inn";
+    const $ = (id) => document.getElementById(id);
+
+    for (let i = 0; i < 30; i++) {
+      const f = document.createElement("div");
+      f.className = "fnugg";
+      f.textContent = "❄";
+      f.style.left = Math.random() * 100 + "vw";
+      f.style.fontSize = 8 + Math.random() * 12 + "px";
+      f.style.animationDuration = 8 + Math.random() * 10 + "s";
+      f.style.animationDelay = -Math.random() * 15 + "s";
+      $("sno").appendChild(f);
+    }
+
+    function visModus() {
+      const ny = modus === "ny", adm = modus === "admin";
+      $("tittel").textContent = adm ? "🛠 Administrator" : ny ? "🎁 Lag konto" : "🔑 Logg inn";
+      $("ingress").textContent = adm ? "Skriv administratorpassordet for å endre spørsmålene."
+        : ny ? "Velg et brukernavn og et passord." : "Logg inn for å styre ditt eget spill.";
+      $("brukernavn").classList.toggle("skjult", adm);
+      $("passord2").classList.toggle("skjult", !ny);
+      $("hjelp").classList.toggle("skjult", !ny);
+      $("passord").autocomplete = ny ? "new-password" : "current-password";
+      $("send").textContent = ny ? "Lag konto" : "Logg inn";
+      $("bytt").textContent = ny ? "Har du allerede konto? Logg inn" : "Har du ikke konto? Lag en her";
+      $("bytt").parentElement.classList.toggle("skjult", adm);
+      $("admin-lenke").textContent = adm ? "Vanlig innlogging" : "Administrator";
+      $("feil").classList.add("skjult");
+      (adm ? $("passord") : $("brukernavn")).focus();
+    }
+    function visFeil(t) { $("feil").textContent = t; $("feil").classList.remove("skjult"); }
+
+    $("bytt").onclick = (e) => { e.preventDefault(); modus = modus === "ny" ? "inn" : "ny"; visModus(); };
+    $("admin-lenke").onclick = (e) => { e.preventDefault(); modus = modus === "admin" ? "inn" : "admin"; visModus(); };
+
+    $("skjema").onsubmit = async (e) => {
       e.preventDefault();
-      const svar = await fetch("api/logg-inn", {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ passord: document.getElementById("passord").value })
-      });
-      if (svar.ok) location.replace(trygtNeste);
-      else visFeil((await svar.json()).feil || "Kunne ikke logge inn.");
+      if (modus === "ny" && $("passord").value !== $("passord2").value) return visFeil("Passordene er ikke like.");
+      const adresse = modus === "admin" ? "/api/admin-inn" : modus === "ny" ? "/api/lag-konto" : "/api/logg-inn";
+      $("send").disabled = true;
+      try {
+        const svar = await fetch(adresse, {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ brukernavn: $("brukernavn").value, passord: $("passord").value })
+        });
+        const data = await svar.json().catch(() => ({}));
+        if (!svar.ok) return visFeil(data.feil || "Noe gikk galt.");
+        location.replace(modus === "admin" ? "/rediger.html" : "/");
+      } catch {
+        visFeil("Får ikke kontakt med serveren.");
+      } finally {
+        $("send").disabled = false;
+      }
     };
+    visModus();
   </script>
 </body>
 </html>

@@ -1,5 +1,7 @@
-# Filer som ikke skal lastes opp til Railway
 spill.json
+spill/
+brukere.json
+okter.json
 *.bak
 *.tmp
 node_modules/
