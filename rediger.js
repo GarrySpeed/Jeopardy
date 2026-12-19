@@ -173,6 +173,7 @@ function aapneKategori(k) {
   $("k-type").value = kat.type || "tekst";
   $("k-venstre").disabled = k === 0;
   $("k-hoyre").disabled = k === data.kategorier.length - 1;
+  $("k-ki").classList.toggle("skjult", !meg.ki);
   $("kat-modal").classList.remove("skjult");
   $("k-navn").focus();
 }
@@ -344,13 +345,19 @@ async function hentStandard() {
 
 // ---------- Nytt brett og KI ----------
 function feltRad(verdi = "") {
+  const rad = document.createElement("div");
+  rad.className = "nb-rad";
   const i = document.createElement("input");
   i.type = "text";
   i.maxLength = 80;
   i.value = verdi;
   i.placeholder = "Kategori " + ($("nb-felt").children.length + 1);
   i.onkeydown = (e) => { if (e.key === "Enter") (meg.ki ? $("nb-ki") : $("nb-tomt")).click(); };
-  $("nb-felt").appendChild(i);
+  const valg = document.createElement("select");
+  valg.title = "Type spørsmål";
+  valg.innerHTML = `<option value="tekst">📝 Tekst</option><option value="lyd">🎵 Musikk</option><option value="bit">🧩 Bilde</option>`;
+  rad.append(i, valg);
+  $("nb-felt").appendChild(rad);
   $("nb-flere").disabled = $("nb-felt").children.length >= 8;
   return i;
 }
@@ -359,11 +366,11 @@ function aapneNyttBrett() {
   $("nb-felt").innerHTML = "";
   for (let i = 0; i < 5; i++) feltRad();
   $("nb-hjelp").textContent = meg.ki
-    ? "Skriv inn kategoriene. Trykk «✨ Lag spørsmål», så lager KI-en fem spørsmål med svar til hver kategori, fra lett (100) til vanskelig (500). Det tar opptil ett minutt. Les gjennom spørsmålene før dere spiller."
+    ? "Skriv inn kategoriene. Trykk «✨ Lag spørsmål», så lager KI-en fem spørsmål med svar til hver kategori, fra lett (100) til vanskelig (500). Velg type til høyre: til musikk henter den lydklipp, og til bilder tegner den bildene. Det tar opptil to minutter. Les gjennom spørsmålene før dere spiller."
     : "Skriv inn kategoriene. Du får et tomt brett, og så skriver du spørsmålene selv.";
   settNbStatus("");
   $("brett-modal").classList.remove("skjult");
-  $("nb-felt").firstChild.focus();
+  $("nb-felt").querySelector("input").focus();
 }
 
 function settNbStatus(tekst, type = "") {
@@ -371,12 +378,16 @@ function settNbStatus(tekst, type = "") {
   $("nb-status").className = "lagre-status " + type;
 }
 
-function nyeNavn() {
-  return [...$("nb-felt").querySelectorAll("input")].map((i) => i.value.trim()).filter(Boolean);
+const UNDERTITTEL = { tekst: "", lyd: "Lytt til musikken", bit: "Bit for bit" };
+
+function nyeKategorier() {
+  return [...$("nb-felt").querySelectorAll(".nb-rad")]
+    .map((rad) => ({ navn: rad.querySelector("input").value.trim(), type: rad.querySelector("select").value }))
+    .filter((k) => k.navn);
 }
 
-function tomKategori(navn) {
-  return { navn, undertittel: "", type: "tekst", sporsmal: Array.from({ length: RADER }, (_, i) => nyttSporsmal((i + 1) * 100)) };
+function tomKategori(navn, type = "tekst") {
+  return { navn, undertittel: UNDERTITTEL[type], type, sporsmal: Array.from({ length: RADER }, (_, i) => nyttSporsmal((i + 1) * 100)) };
 }
 
 function bekreftErstatt() {
@@ -384,30 +395,36 @@ function bekreftErstatt() {
 }
 
 async function sporKi(kategorier) {
-  const svar = await fetch("/api/lag-sporsmal", {
+  const svar = await fetch("/api/lag-sporsmal?" + malDel(), {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ kategorier })
   });
   const svarData = await svar.json().catch(() => ({}));
   if (!svar.ok) throw new Error(svarData.feil || "Ukjent feil");
-  return svarData.kategorier;
+  return svarData;
+}
+
+function visMerknader(merknader) {
+  if (merknader?.length) alert("Nesten ferdig. Disse rutene må du se på (de har ⚠️):\n\n" + merknader.join("\n"));
 }
 
 async function lagBrettMedKi() {
-  const navn = nyeNavn();
-  if (!navn.length) return settNbStatus("Skriv inn minst én kategori.", "feil");
+  const valgte = nyeKategorier();
+  if (!valgte.length) return settNbStatus("Skriv inn minst én kategori.", "feil");
   if (!bekreftErstatt()) return;
   const boks = $("brett-modal").querySelector(".modal-boks");
   boks.classList.add("venter");
-  settNbStatus("✨ Lager spørsmål … Dette kan ta opptil ett minutt.", "advarsel");
+  const medFiler = valgte.some((k) => k.type !== "tekst");
+  settNbStatus(medFiler ? "✨ Lager spørsmål, henter musikk og tegner bilder … Dette kan ta opptil to minutter." : "✨ Lager spørsmål … Dette kan ta opptil ett minutt.", "advarsel");
   try {
-    const nye = await sporKi(navn.map((n) => ({ navn: n })));
-    data.kategorier = nye.map((k) => ({ ...tomKategori(k.navn), sporsmal: k.sporsmal }));
+    const svar = await sporKi(valgte);
+    data.kategorier = svar.kategorier.map((k, i) => ({ ...tomKategori(k.navn, valgte[i]?.type || k.type), sporsmal: k.sporsmal }));
     $("brett-modal").classList.add("skjult");
     tegn();
     await lagre();
     settStatus("✔ Nytt brett er laget og lagret. Les gjennom spørsmålene.", "ok");
+    visMerknader(svar.merknader);
   } catch (e) {
     settNbStatus(e.message, "feil");
   } finally {
@@ -416,10 +433,10 @@ async function lagBrettMedKi() {
 }
 
 function lagTomtBrett() {
-  const navn = nyeNavn();
-  if (!navn.length) return settNbStatus("Skriv inn minst én kategori.", "feil");
+  const valgte = nyeKategorier();
+  if (!valgte.length) return settNbStatus("Skriv inn minst én kategori.", "feil");
   if (!bekreftErstatt()) return;
-  data.kategorier = navn.map(tomKategori);
+  data.kategorier = valgte.map((k) => tomKategori(k.navn, k.type));
   $("brett-modal").classList.add("skjult");
   markerUlagret();
   tegn();
@@ -435,11 +452,12 @@ async function kiForKategori() {
   boks.classList.add("venter");
   knapp.textContent = "✨ Lager spørsmål …";
   try {
-    const [ny] = await sporKi([{ navn, undertittel: $("k-under").value.trim() }]);
+    const svar = await sporKi([{ navn, undertittel: $("k-under").value.trim(), type: $("k-type").value }]);
     const kat = data.kategorier[aktivKat];
-    kat.sporsmal = ny.sporsmal;
+    kat.sporsmal = svar.kategorier[0].sporsmal;
     lukkKategori(true);
     settStatus("✔ Nye spørsmål i «" + navn + "». Husk å lagre.", "advarsel");
+    visMerknader(svar.merknader);
   } catch (e) {
     alert(e.message);
   } finally {

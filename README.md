@@ -89,8 +89,10 @@ Innholdet du har lagret på Railway (på lagringsdisken), blir ikke overskrevet.
 
 ## Nytt brett og spørsmål laget av KI
 
-- **🆕 Nytt brett** på redigeringssiden lager et nytt brett. Du skriver inn 1 til 8 kategorier.
+- **🆕 Nytt brett** på redigeringssiden lager et nytt brett. Du skriver inn 1 til 8 kategorier og velger type: 📝 Tekst, 🎵 Musikk eller 🧩 Bilde.
 - **Lag tomt brett** gir et tomt brett, og du skriver spørsmålene selv. Alle brukere kan gjøre dette.
 - **✨ Lag spørsmål** lager fem spørsmål med svar til hver kategori, fra lett (100) til vanskelig (500). Foreløpig kan bare administratoren bruke dette, og bare når `OPENAI_API_KEY` er satt.
-- I en tekstkategori kan administratoren også trykke **✨ Lag nye spørsmål til denne kategorien**.
+- **Musikk:** KI-en velger sangene. Serveren henter et lydklipp på 30 sekunder av hver sang fra Apples gratis musikksøk (iTunes) og lagrer det. Sanger som ikke finnes, blir byttet ut. Ruter uten lydklipp får ⚠️.
+- **Bilder:** OpenAI tegner bildene (krever `OPENAI_API_KEY`, noen få kroner per bildekategori). OpenAI kan ikke tegne kjente filmfigurer nøyaktig. `KI_BILDEMODELL` kan velge bildemodellen.
+- I kategorivinduet kan administratoren også trykke **✨ Lag nye spørsmål til denne kategorien**.
 - KI-en kan ta feil. Les gjennom spørsmålene før dere spiller.

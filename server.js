@@ -346,14 +346,30 @@ async function api(req, res, sti) {
       if (!ki.valgtTjeneste()) return svarJson(res, 503, { feil: "Ingen KI-tjeneste er satt opp på serveren." });
       const data = await lesJsonKropp(req, 20000);
       const kategorier = (Array.isArray(data?.kategorier) ? data.kategorier : [])
-        .map((k) => ({ navn: String(k?.navn || "").trim().slice(0, 80), undertittel: String(k?.undertittel || "").trim().slice(0, 80) }))
+        .map((k) => ({
+          navn: String(k?.navn || "").trim().slice(0, 80),
+          undertittel: String(k?.undertittel || "").trim().slice(0, 80),
+          type: ["tekst", "lyd", "bit"].includes(k?.type) ? k.type : "tekst"
+        }))
         .filter((k) => k.navn);
       if (!kategorier.length || kategorier.length > 8) return svarJson(res, 400, { feil: "Skriv inn mellom 1 og 8 kategorier." });
+      if (kategorier.some((k) => k.type === "bit") && !ki.kanLageBilder()) {
+        return svarJson(res, 400, { feil: "Bildespørsmål krever OPENAI_API_KEY på serveren." });
+      }
       if (forMangeKi("admin")) {
         return svarJson(res, 429, { feil: `Du kan lage spørsmål ${KI_PER_DOGN} ganger per døgn. Prøv igjen i morgen.` });
       }
+      // Lydklipp og bilder lagres der administratoren redigerer: standardspørsmålene eller egen konto.
+      const tilMal = mal || !bruker;
+      const mappe = tilMal ? OPPLASTET : brukerMappe(bruker);
+      const lagreFil = async (data, ext) => {
+        fs.mkdirSync(mappe, { recursive: true });
+        const filnavn = crypto.randomBytes(8).toString("hex") + ext;   // navnet røper ikke svaret
+        fs.writeFileSync(path.join(mappe, filnavn), data);
+        return "media/opplastet/" + (tilMal ? "" : bruker + "/") + filnavn;
+      };
       try {
-        return svarJson(res, 200, { kategorier: await ki.lagSporsmal(kategorier) });
+        return svarJson(res, 200, await ki.lagSporsmal(kategorier, lagreFil));
       } catch (e) {
         console.log("KI-feil:", e.message);
         return svarJson(res, 502, { feil: "Kunne ikke lage spørsmål: " + e.message });
