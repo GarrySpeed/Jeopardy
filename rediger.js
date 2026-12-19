@@ -71,6 +71,8 @@ async function hentMeg() {
   $("til-mine").classList.toggle("skjult", !MAL || !meg.bruker);
   $("hent-standard").classList.toggle("skjult", MAL);
   $("til-spillet").href = meg.bruker ? "/?fortsett=1" : "/";
+  // KI-knappene vises bare for administratoren, og bare når serveren har en nøkkel.
+  $("nb-ki").classList.toggle("skjult", !meg.ki);
   return true;
 }
 
@@ -340,7 +342,119 @@ async function hentStandard() {
   hent();
 }
 
+// ---------- Nytt brett og KI ----------
+function feltRad(verdi = "") {
+  const i = document.createElement("input");
+  i.type = "text";
+  i.maxLength = 80;
+  i.value = verdi;
+  i.placeholder = "Kategori " + ($("nb-felt").children.length + 1);
+  i.onkeydown = (e) => { if (e.key === "Enter") (meg.ki ? $("nb-ki") : $("nb-tomt")).click(); };
+  $("nb-felt").appendChild(i);
+  $("nb-flere").disabled = $("nb-felt").children.length >= 8;
+  return i;
+}
+
+function aapneNyttBrett() {
+  $("nb-felt").innerHTML = "";
+  for (let i = 0; i < 5; i++) feltRad();
+  $("nb-hjelp").textContent = meg.ki
+    ? "Skriv inn kategoriene. Trykk «✨ Lag spørsmål», så lager KI-en fem spørsmål med svar til hver kategori, fra lett (100) til vanskelig (500). Det tar opptil ett minutt. Les gjennom spørsmålene før dere spiller."
+    : "Skriv inn kategoriene. Du får et tomt brett, og så skriver du spørsmålene selv.";
+  settNbStatus("");
+  $("brett-modal").classList.remove("skjult");
+  $("nb-felt").firstChild.focus();
+}
+
+function settNbStatus(tekst, type = "") {
+  $("nb-status").textContent = tekst;
+  $("nb-status").className = "lagre-status " + type;
+}
+
+function nyeNavn() {
+  return [...$("nb-felt").querySelectorAll("input")].map((i) => i.value.trim()).filter(Boolean);
+}
+
+function tomKategori(navn) {
+  return { navn, undertittel: "", type: "tekst", sporsmal: Array.from({ length: RADER }, (_, i) => nyttSporsmal((i + 1) * 100)) };
+}
+
+function bekreftErstatt() {
+  return confirm("Det nye brettet erstatter alle spørsmålene du har nå. Fortsette?");
+}
+
+async function sporKi(kategorier) {
+  const svar = await fetch("/api/lag-sporsmal", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ kategorier })
+  });
+  const svarData = await svar.json().catch(() => ({}));
+  if (!svar.ok) throw new Error(svarData.feil || "Ukjent feil");
+  return svarData.kategorier;
+}
+
+async function lagBrettMedKi() {
+  const navn = nyeNavn();
+  if (!navn.length) return settNbStatus("Skriv inn minst én kategori.", "feil");
+  if (!bekreftErstatt()) return;
+  const boks = $("brett-modal").querySelector(".modal-boks");
+  boks.classList.add("venter");
+  settNbStatus("✨ Lager spørsmål … Dette kan ta opptil ett minutt.", "advarsel");
+  try {
+    const nye = await sporKi(navn.map((n) => ({ navn: n })));
+    data.kategorier = nye.map((k) => ({ ...tomKategori(k.navn), sporsmal: k.sporsmal }));
+    $("brett-modal").classList.add("skjult");
+    tegn();
+    await lagre();
+    settStatus("✔ Nytt brett er laget og lagret. Les gjennom spørsmålene.", "ok");
+  } catch (e) {
+    settNbStatus(e.message, "feil");
+  } finally {
+    boks.classList.remove("venter");
+  }
+}
+
+function lagTomtBrett() {
+  const navn = nyeNavn();
+  if (!navn.length) return settNbStatus("Skriv inn minst én kategori.", "feil");
+  if (!bekreftErstatt()) return;
+  data.kategorier = navn.map(tomKategori);
+  $("brett-modal").classList.add("skjult");
+  markerUlagret();
+  tegn();
+}
+
+// Lager nye spørsmål til kategorien som er åpen.
+async function kiForKategori() {
+  const navn = $("k-navn").value.trim();
+  if (!navn) return alert("Skriv inn et navn på kategorien først.");
+  if (!confirm(`Erstatte de fem spørsmålene i «${navn}» med nye spørsmål fra KI-en?`)) return;
+  const boks = $("kat-modal").querySelector(".modal-boks");
+  const knapp = $("k-ki");
+  boks.classList.add("venter");
+  knapp.textContent = "✨ Lager spørsmål …";
+  try {
+    const [ny] = await sporKi([{ navn, undertittel: $("k-under").value.trim() }]);
+    const kat = data.kategorier[aktivKat];
+    kat.sporsmal = ny.sporsmal;
+    lukkKategori(true);
+    settStatus("✔ Nye spørsmål i «" + navn + "». Husk å lagre.", "advarsel");
+  } catch (e) {
+    alert(e.message);
+  } finally {
+    boks.classList.remove("venter");
+    knapp.textContent = "✨ Lag nye spørsmål til denne kategorien";
+  }
+}
+
 // ---------- Hendelser ----------
+$("nytt-brett").onclick = aapneNyttBrett;
+$("nb-flere").onclick = () => feltRad().focus();
+$("nb-ki").onclick = lagBrettMedKi;
+$("nb-tomt").onclick = lagTomtBrett;
+$("nb-avbryt").onclick = () => $("brett-modal").classList.add("skjult");
+$("k-ki").onclick = kiForKategori;
 $("vis-brukere").onclick = visBrukere;
 $("hent-standard").onclick = hentStandard;
 $("til-mal").onclick = (e) => { if (ulagret && !confirm("Du har endringer som ikke er lagret. Fortsette likevel?")) e.preventDefault(); };
@@ -385,6 +499,7 @@ document.addEventListener("keydown", (e) => {
     if (!$("sp-modal").classList.contains("skjult")) lukkSporsmal(false);
     if (!$("kat-modal").classList.contains("skjult")) lukkKategori(false);
     $("brukere-modal").classList.add("skjult");
+    $("brett-modal").classList.add("skjult");
   }
   if (e.key === "s" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); lagre(); }
 });

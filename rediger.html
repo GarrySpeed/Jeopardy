@@ -18,6 +18,7 @@
         <a href="/rediger.html?mal=1" id="til-mal" class="knapp sekundar liten skjult">🛠 Standardspørsmål</a>
         <a href="/rediger.html" id="til-mine" class="knapp sekundar liten skjult">✏️ Mine spørsmål</a>
         <button id="hent-standard" class="knapp sekundar liten skjult">↺ Hent standardspørsmålene</button>
+        <button id="nytt-brett" class="knapp sekundar liten">🆕 Nytt brett</button>
         <button id="ny-kategori" class="knapp sekundar liten">+ Kategori</button>
         <button id="lagre" class="knapp">💾 Lagre</button>
         <a href="/?fortsett=1" id="til-spillet" class="knapp sekundar">▶ Til spillet</a>
@@ -41,6 +42,24 @@
     </div>
   </div>
 
+  <!-- Nytt brett -->
+  <div id="brett-modal" class="modal skjult">
+    <div class="modal-boks skjema">
+      <h2>🆕 Nytt brett</h2>
+      <p class="hjelp" id="nb-hjelp"></p>
+      <div id="nb-felt" class="nb-felt"></div>
+      <div class="knapperad">
+        <button id="nb-flere" class="knapp sekundar liten">+ Én kategori til</button>
+      </div>
+      <p id="nb-status" class="lagre-status"></p>
+      <div class="knapperad">
+        <button id="nb-ki" class="knapp gronn skjult">✨ Lag spørsmål</button>
+        <button id="nb-tomt" class="knapp sekundar">Lag tomt brett</button>
+        <button id="nb-avbryt" class="knapp sekundar">Avbryt</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Rediger kategori -->
   <div id="kat-modal" class="modal skjult">
     <div class="modal-boks skjema">
@@ -58,6 +77,9 @@
         <button id="k-venstre" class="knapp sekundar liten">◀ Flytt til venstre</button>
         <button id="k-hoyre" class="knapp sekundar liten">Flytt til høyre ▶</button>
         <button id="k-slett" class="knapp liten">🗑 Slett kategori</button>
+      </div>
+      <div class="knapperad">
+        <button id="k-ki" class="knapp sekundar liten skjult">✨ Lag nye spørsmål til denne kategorien</button>
       </div>
       <div class="knapperad">
         <button id="k-ferdig" class="knapp gronn">Ferdig</button>

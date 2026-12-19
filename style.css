@@ -254,3 +254,9 @@ a.knapp { text-decoration: none; display: inline-block; }
   background: rgba(255,255,255,.06); border-radius: 8px; padding: 8px 10px; margin: 6px 0; }
 .bruker-rad span { font-size: .85rem; color: #ccc; }
 #brukerliste { max-height: 55vh; overflow-y: auto; }
+
+/* ---------- Nytt brett ---------- */
+.nb-felt { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; margin: 8px 0 4px; }
+.nb-felt input { width: 100%; }
+@media (max-width: 600px) { .nb-felt { grid-template-columns: 1fr; } }
+.venter { opacity: .6; pointer-events: none; }

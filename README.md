@@ -81,5 +81,16 @@ Innholdet du har lagret på Railway (på lagringsdisken), blir ikke overskrevet.
 | `PASSORD` | Administratorpassordet for å endre standardspørsmålene og se brukerne. |
 | `MAKS_BRUKERE` | Største antall kontoer (standard 200). |
 | `KVOTE_MB` | Plass til opplastede filer per bruker, i MB (standard 100). |
+| `OPENAI_API_KEY` | Nøkkel fra platform.openai.com. Slår på «✨ Lag spørsmål» for administratoren. (`GEMINI_API_KEY` eller `ANTHROPIC_API_KEY` virker også.) |
+| `KI_MODELL` | Valgfri. Modellen som lager spørsmålene (standard `gpt-4.1-mini`). |
+| `KI_PER_DOGN` | Valgfri. Hvor mange ganger per døgn administratoren kan lage spørsmål (standard 50). |
 | `DATA_DIR` | Mappen for lagrede data. Sett den til stien til lagringsdisken (`/data`). |
 | `PORT` | Settes av Railway. Lokalt brukes 8080. |
+
+## Nytt brett og spørsmål laget av KI
+
+- **🆕 Nytt brett** på redigeringssiden lager et nytt brett. Du skriver inn 1 til 8 kategorier.
+- **Lag tomt brett** gir et tomt brett, og du skriver spørsmålene selv. Alle brukere kan gjøre dette.
+- **✨ Lag spørsmål** lager fem spørsmål med svar til hver kategori, fra lett (100) til vanskelig (500). Foreløpig kan bare administratoren bruke dette, og bare når `OPENAI_API_KEY` er satt.
+- I en tekstkategori kan administratoren også trykke **✨ Lag nye spørsmål til denne kategorien**.
+- KI-en kan ta feil. Les gjennom spørsmålene før dere spiller.

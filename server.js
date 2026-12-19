@@ -16,6 +16,8 @@ const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
 const { exec } = require("child_process");
+const ki = require("./ki");
+const KI_PER_DOGN = Number(process.env.KI_PER_DOGN) || 50;   // ganger per døgn med KI (sperre mot uventet regning)
 
 const PAA_RAILWAY = !!process.env.RAILWAY_ENVIRONMENT;
 const PORT = Number(process.env.PORT) || 8080;
@@ -178,6 +180,17 @@ function forMangeForsok(nokkel, maks, minutter) {
 setInterval(() => forsok.clear(), 6 * 60 * 60 * 1000);
 const vent = (ms) => new Promise((r) => setTimeout(r, ms));
 
+// Grense for hvor ofte en bruker kan lage spørsmål med KI (siste 24 timer).
+const kiBruk = new Map();
+function forMangeKi(bruker) {
+  const naa = Date.now();
+  const liste = (kiBruk.get(bruker) || []).filter((t) => naa - t < 24 * 3600000);
+  if (liste.length >= KI_PER_DOGN) { kiBruk.set(bruker, liste); return true; }
+  liste.push(naa);
+  kiBruk.set(bruker, liste);
+  return false;
+}
+
 // ---------- Kontroll av data ----------
 function gyldigInnhold(d) {
   return d && Array.isArray(d.kategorier) && d.kategorier.length > 0 &&
@@ -240,7 +253,8 @@ async function api(req, res, sti) {
   try {
     // ----- Åpent for alle -----
     if (sti === "/api/meg" && req.method === "GET") {
-      return svarJson(res, 200, { bruker, admin, adminPassordKreves: !!PASSORD });
+      const t = ki.valgtTjeneste();
+      return svarJson(res, 200, { bruker, admin, adminPassordKreves: !!PASSORD, ki: t && admin ? t.navn : null });
     }
     if (sti === "/api/lag-konto" && req.method === "POST") {
       const { brukernavn, passord } = await lesJsonKropp(req, 10000);
@@ -325,6 +339,25 @@ async function api(req, res, sti) {
       fs.copyFileSync(INNHOLD, fil);
       sendTil(bruker);
       return svarJson(res, 200, { ok: true });
+    }
+    if (sti === "/api/lag-sporsmal" && req.method === "POST") {
+      // Foreløpig bare for administratoren.
+      if (!admin) return nekt("Bare administratoren kan lage spørsmål med KI.");
+      if (!ki.valgtTjeneste()) return svarJson(res, 503, { feil: "Ingen KI-tjeneste er satt opp på serveren." });
+      const data = await lesJsonKropp(req, 20000);
+      const kategorier = (Array.isArray(data?.kategorier) ? data.kategorier : [])
+        .map((k) => ({ navn: String(k?.navn || "").trim().slice(0, 80), undertittel: String(k?.undertittel || "").trim().slice(0, 80) }))
+        .filter((k) => k.navn);
+      if (!kategorier.length || kategorier.length > 8) return svarJson(res, 400, { feil: "Skriv inn mellom 1 og 8 kategorier." });
+      if (forMangeKi("admin")) {
+        return svarJson(res, 429, { feil: `Du kan lage spørsmål ${KI_PER_DOGN} ganger per døgn. Prøv igjen i morgen.` });
+      }
+      try {
+        return svarJson(res, 200, { kategorier: await ki.lagSporsmal(kategorier) });
+      } catch (e) {
+        console.log("KI-feil:", e.message);
+        return svarJson(res, 502, { feil: "Kunne ikke lage spørsmål: " + e.message });
+      }
     }
     if (sti === "/api/opplasting" && req.method === "POST") {
       if (mal ? !admin : !bruker) return nekt("Du må logge inn.");
