@@ -18,6 +18,7 @@
         <a href="/rediger.html?mal=1" id="til-mal" class="knapp sekundar liten skjult">🛠 Standardspørsmål</a>
         <a href="/rediger.html" id="til-mine" class="knapp sekundar liten skjult">✏️ Mine spørsmål</a>
         <button id="hent-standard" class="knapp sekundar liten skjult">↺ Hent standardspørsmålene</button>
+        <button id="vis-bibliotek" class="knapp sekundar liten">📚 Bibliotek</button>
         <button id="nytt-brett" class="knapp sekundar liten">🆕 Nytt brett</button>
         <button id="ny-kategori" class="knapp sekundar liten">+ Kategori</button>
         <button id="lagre" class="knapp">💾 Lagre</button>
@@ -30,6 +31,22 @@
     <main>
       <section id="brett" class="rediger-brett"></section>
     </main>
+  </div>
+
+  <!-- Bibliotek -->
+  <div id="bibliotek-modal" class="modal skjult">
+    <div class="modal-boks skjema">
+      <h2>📚 Bibliotek</h2>
+      <p class="hjelp" id="bib-hjelp">Lagre brettet du har nå, så kan du hente det fram igjen senere. Når du henter et brett, erstatter det brettet du har nå.</p>
+      <div class="bib-lagre">
+        <input type="text" id="bib-navn" maxlength="80" placeholder="Navn på brettet, for eksempel «Julebordet 2026»">
+        <button id="bib-lagre" class="knapp gronn">💾 Lagre brettet her</button>
+      </div>
+      <p id="bib-status" class="lagre-status"></p>
+      <p id="bib-antall" class="hjelp"></p>
+      <div id="bib-liste"></div>
+      <div class="knapperad"><button id="bib-lukk" class="knapp sekundar">Lukk</button></div>
+    </div>
   </div>
 
   <!-- Brukere -->

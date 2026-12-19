@@ -470,7 +470,133 @@ async function kiForKategori() {
   }
 }
 
+// ---------- Bibliotek ----------
+const TYPE_MERKE = { tekst: "📝", lyd: "🎵", bit: "🧩" };
+
+function settBibStatus(tekst, type = "") {
+  $("bib-status").textContent = tekst;
+  $("bib-status").className = "lagre-status " + type;
+}
+
+async function bibKall(sti, valg = {}) {
+  const sep = sti.includes("?") ? "&" : "?";
+  const svar = await fetch("/api/bibliotek" + sti + (MAL ? sep + "mal=1" : ""), {
+    cache: "no-store", ...valg,
+    headers: valg.body ? { "Content-Type": "application/json" } : undefined
+  });
+  if (svar.status === 401) { tilInnlogging(); throw new Error("Du er logget ut."); }
+  const data = await svar.json().catch(() => ({}));
+  if (!svar.ok) throw new Error(data.feil || "Ukjent feil");
+  return data;
+}
+
+// Brettet som lagres, er det som er lagret på serveren. Lagre derfor endringene først.
+async function lagreForst() {
+  if (!ulagret) return true;
+  await lagre();
+  return !ulagret;
+}
+
+async function visBibliotek() {
+  $("bibliotek-modal").classList.remove("skjult");
+  $("bib-hjelp").textContent = MAL
+    ? "Dette er biblioteket for standardspørsmålene. Lagre standardbrettet du har nå, eller hent et brett fra biblioteket som nye standardspørsmål."
+    : "Lagre brettet du har nå, så kan du hente det fram igjen senere. Når du henter et brett, erstatter det brettet du har nå.";
+  settBibStatus("");
+  await tegnBibliotek();
+  $("bib-navn").focus();
+}
+
+async function tegnBibliotek() {
+  const liste = $("bib-liste");
+  liste.innerHTML = "<p>Henter …</p>";
+  try {
+    const data = await bibKall("");
+    $("bib-antall").textContent = `${data.brett.length} av maks ${data.maks} brett`;
+    if (!data.brett.length) { liste.innerHTML = "<p class='hjelp'>Biblioteket er tomt. Lagre brettet du har nå.</p>"; return; }
+    liste.innerHTML = "";
+    for (const b of data.brett) {
+      const rad = document.createElement("div");
+      rad.className = "bib-rad";
+      const kat = b.kategorier.map((k) => `${TYPE_MERKE[k.type] || ""} ${esc(k.navn)}`).join(" · ");
+      rad.innerHTML = `<div class="bib-info"><b>${esc(b.navn)}</b>
+          <span>${new Date(b.lagret).toLocaleString("no-NO", { dateStyle: "medium", timeStyle: "short" })}</span>
+          <small>${kat}</small></div>
+        <div class="bib-knapper">
+          <button class="knapp gronn liten" data-g="hent">📂 Hent</button>
+          <button class="knapp sekundar liten" data-g="erstatt" title="Lagre brettet du har nå over dette">💾 Oppdater</button>
+          <button class="knapp sekundar liten" data-g="navn">✏️ Nytt navn</button>
+          <button class="knapp liten" data-g="slett">🗑</button>
+        </div>`;
+      rad.querySelector('[data-g="hent"]').onclick = () => hentBrett(b);
+      rad.querySelector('[data-g="erstatt"]').onclick = () => oppdaterBrett(b);
+      rad.querySelector('[data-g="navn"]').onclick = () => nyttNavn(b);
+      rad.querySelector('[data-g="slett"]').onclick = () => slettBrett(b);
+      liste.appendChild(rad);
+    }
+  } catch (e) {
+    liste.innerHTML = `<p>Kunne ikke hente biblioteket: ${esc(e.message)}</p>`;
+  }
+}
+
+async function lagreIBibliotek() {
+  const navn = $("bib-navn").value.trim();
+  if (!navn) return settBibStatus("Gi brettet et navn.", "feil");
+  try {
+    if (!(await lagreForst())) return settBibStatus("Kunne ikke lagre endringene først.", "feil");
+    await bibKall("", { method: "POST", body: JSON.stringify({ navn }) });
+    $("bib-navn").value = "";
+    settBibStatus("✔ «" + navn + "» er lagret i biblioteket", "ok");
+    tegnBibliotek();
+  } catch (e) { settBibStatus(e.message, "feil"); }
+}
+
+async function hentBrett(b) {
+  const tekst = ulagret
+    ? `Hente «${b.navn}»? Brettet du har nå, har endringer som ikke er lagret. De blir borte.`
+    : `Hente «${b.navn}»? Det erstatter brettet du har nå. Lagre det i biblioteket først hvis du vil ha det.`;
+  if (!confirm(tekst)) return;
+  try {
+    await bibKall("/" + b.id + "/hent", { method: "POST" });
+    ulagret = false;
+    $("bibliotek-modal").classList.add("skjult");
+    await hent();
+    settStatus("✔ «" + b.navn + "» er hentet", "ok");
+  } catch (e) { settBibStatus(e.message, "feil"); }
+}
+
+async function oppdaterBrett(b) {
+  if (!confirm(`Lagre brettet du har nå over «${b.navn}»? Det gamle innholdet i «${b.navn}» blir borte.`)) return;
+  try {
+    if (!(await lagreForst())) return settBibStatus("Kunne ikke lagre endringene først.", "feil");
+    await bibKall("/" + b.id, { method: "PUT", body: JSON.stringify({ navn: b.navn, erstatt: true }) });
+    settBibStatus("✔ «" + b.navn + "» er oppdatert", "ok");
+    tegnBibliotek();
+  } catch (e) { settBibStatus(e.message, "feil"); }
+}
+
+async function nyttNavn(b) {
+  const navn = (prompt("Nytt navn på brettet:", b.navn) || "").trim();
+  if (!navn || navn === b.navn) return;
+  try {
+    await bibKall("/" + b.id, { method: "PUT", body: JSON.stringify({ navn }) });
+    tegnBibliotek();
+  } catch (e) { settBibStatus(e.message, "feil"); }
+}
+
+async function slettBrett(b) {
+  if (!confirm(`Slette «${b.navn}» fra biblioteket? Du kan ikke angre.`)) return;
+  try {
+    await bibKall("/" + b.id, { method: "DELETE" });
+    tegnBibliotek();
+  } catch (e) { settBibStatus(e.message, "feil"); }
+}
+
 // ---------- Hendelser ----------
+$("vis-bibliotek").onclick = visBibliotek;
+$("bib-lagre").onclick = lagreIBibliotek;
+$("bib-navn").onkeydown = (e) => { if (e.key === "Enter") lagreIBibliotek(); };
+$("bib-lukk").onclick = () => $("bibliotek-modal").classList.add("skjult");
 $("nytt-brett").onclick = aapneNyttBrett;
 $("nb-flere").onclick = () => feltRad().focus();
 $("nb-ki").onclick = lagBrettMedKi;
@@ -526,6 +652,7 @@ document.addEventListener("keydown", (e) => {
     if (!$("kat-modal").classList.contains("skjult")) lukkKategori(false);
     $("brukere-modal").classList.add("skjult");
     $("brett-modal").classList.add("skjult");
+    $("bibliotek-modal").classList.add("skjult");
   }
   if (e.key === "s" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); lagre(); }
 });

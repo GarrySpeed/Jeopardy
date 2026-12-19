@@ -81,6 +81,7 @@ Innholdet du har lagret på Railway (på lagringsdisken), blir ikke overskrevet.
 | `PASSORD` | Administratorpassordet for å endre standardspørsmålene og se brukerne. |
 | `MAKS_BRUKERE` | Største antall kontoer (standard 200). |
 | `KVOTE_MB` | Plass til opplastede filer per bruker, i MB (standard 100). |
+| `MAKS_BRETT` | Valgfri. Hvor mange brett hver bruker kan ha i biblioteket (standard 50). |
 | `OPENAI_API_KEY` | Nøkkel fra platform.openai.com. Slår på «✨ Lag spørsmål» for administratoren. (`GEMINI_API_KEY` eller `ANTHROPIC_API_KEY` virker også.) |
 | `KI_MODELL` | Valgfri. Modellen som lager spørsmålene (standard `gpt-4.1-mini`). |
 | `KI_PER_DOGN` | Valgfri. Hvor mange ganger per døgn administratoren kan lage spørsmål (standard 50). |
@@ -97,3 +98,11 @@ Innholdet du har lagret på Railway (på lagringsdisken), blir ikke overskrevet.
 - I kategorivinduet kan administratoren også trykke **✨ Lag nye spørsmål til denne kategorien**.
 - **Vanskelighetsgrad:** Velg Lett, Middels, Vanskelig eller Ekspert. Valget blir husket til neste gang.
 - KI-en kan ta feil. Les gjennom spørsmålene før dere spiller.
+
+## Bibliotek
+
+- **📚 Bibliotek** på redigeringssiden lagrer brettet du har nå, med et navn. Senere kan du hente det fram igjen.
+- Når du henter et brett, erstatter det brettet du har nå. Lagre det i biblioteket først hvis du vil beholde det.
+- **💾 Oppdater** lagrer brettet du har nå over et brett i biblioteket. **✏️ Nytt navn** og **🗑** endrer navnet og sletter.
+- Hver bruker har sitt eget bibliotek. Administratoren har et eget bibliotek for standardspørsmålene.
+- Når en konto blir slettet, blir biblioteket til kontoen også slettet.

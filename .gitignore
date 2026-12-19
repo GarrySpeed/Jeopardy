@@ -5,3 +5,5 @@ okter.json
 *.bak
 *.tmp
 node_modules/
+bibliotek/
+innhold/

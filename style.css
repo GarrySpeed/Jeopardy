@@ -262,3 +262,15 @@ a.knapp { text-decoration: none; display: inline-block; }
 .nb-rad select { width: auto; flex: none; }
 @media (max-width: 600px) { .nb-felt { grid-template-columns: 1fr; } }
 .venter { opacity: .6; pointer-events: none; }
+
+/* ---------- Bibliotek ---------- */
+.bib-lagre { display: flex; gap: 8px; margin: 6px 0; }
+.bib-lagre input { flex: 1; min-width: 0; }
+#bib-liste { max-height: 50vh; overflow-y: auto; }
+.bib-rad { display: flex; gap: 10px; align-items: center; justify-content: space-between;
+  padding: 10px 4px; border-bottom: 1px solid rgba(255,255,255,.12); }
+.bib-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.bib-info span { font-size: .8rem; color: #ccc; }
+.bib-info small { font-size: .8rem; color: #ffe8a3; }
+.bib-knapper { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; flex: none; }
+@media (max-width: 700px) { .bib-rad { flex-direction: column; align-items: stretch; } .bib-lagre { flex-direction: column; } }

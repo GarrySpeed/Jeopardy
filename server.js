@@ -32,6 +32,8 @@ const BRUKERE = path.join(DATA, "brukere.json");
 const OKTER = path.join(DATA, "okter.json");
 const SPILLMAPPE = path.join(DATA, "spill");
 const INNHOLDMAPPE = path.join(DATA, "innhold");
+const BIBLIOTEK = path.join(DATA, "bibliotek");
+const MAKS_BRETT = Number(process.env.MAKS_BRETT) || 50;   // lagrede brett per bruker
 const OPPLASTET = process.env.DATA_DIR ? path.join(DATA, "opplastet") : path.join(ROT, "media", "opplastet");
 const MAKS_FIL = 50 * 1024 * 1024;
 const OKT_DAGER = 30;
@@ -375,6 +377,75 @@ async function api(req, res, sti) {
         return svarJson(res, 502, { feil: "Kunne ikke lage spørsmål: " + e.message });
       }
     }
+    if (sti === "/api/bibliotek" || sti.startsWith("/api/bibliotek/")) {
+      // Bibliotek med lagrede brett. Administratoren har et eget bibliotek for standardspørsmålene.
+      const tilMal = mal || !bruker;
+      if (tilMal ? !admin : !bruker) return nekt("Du må logge inn.");
+      const eier = tilMal ? "_standard" : bruker;
+      const mappe = path.join(BIBLIOTEK, eier);
+      const innFil = tilMal ? INNHOLD : innholdFil(bruker);
+      const deler = sti.slice("/api/bibliotek".length).split("/").filter(Boolean);
+      const id = deler[0];
+      if (id && !/^[a-f0-9]{12}$/.test(id)) return svarJson(res, 400, { feil: "Ugyldig brett." });
+      const brettFil = id ? path.join(mappe, id + ".json") : null;
+      const navnFra = (v) => String(v || "").trim().slice(0, 80);
+
+      if (!id && req.method === "GET") {
+        const liste = fs.existsSync(mappe) ? fs.readdirSync(mappe).filter((f) => /^[a-f0-9]{12}\.json$/.test(f)) : [];
+        const brett = liste.map((f) => {
+          const b = lesJsonFil(path.join(mappe, f), null);
+          if (!b) return null;
+          return {
+            id: f.slice(0, 12), navn: b.navn, lagret: b.lagret,
+            kategorier: (b.innhold?.kategorier || []).map((k) => ({ navn: k.navn, type: k.type || "tekst" }))
+          };
+        }).filter(Boolean).sort((a, b) => String(b.lagret).localeCompare(String(a.lagret)));
+        return svarJson(res, 200, { brett, maks: MAKS_BRETT });
+      }
+      if (!id && req.method === "POST") {
+        const data = await lesJsonKropp(req, 10000);
+        const navn = navnFra(data?.navn);
+        if (!navn) return svarJson(res, 400, { feil: "Gi brettet et navn." });
+        const innhold = lesJsonFil(innFil, null);
+        if (!gyldigInnhold(innhold)) return svarJson(res, 400, { feil: "Det er ikke noe brett å lagre ennå." });
+        fs.mkdirSync(mappe, { recursive: true });
+        const antall = fs.readdirSync(mappe).filter((f) => f.endsWith(".json")).length;
+        if (antall >= MAKS_BRETT) return svarJson(res, 400, { feil: `Biblioteket er fullt (${MAKS_BRETT} brett). Slett et brett først.` });
+        const nyId = crypto.randomBytes(6).toString("hex");
+        skrivJsonFil(path.join(mappe, nyId + ".json"), { navn, lagret: new Date().toISOString(), innhold });
+        return svarJson(res, 200, { ok: true, id: nyId });
+      }
+      if (id && !fs.existsSync(brettFil)) return svarJson(res, 404, { feil: "Fant ikke brettet." });
+      if (id && deler[1] === "hent" && req.method === "POST") {
+        const b = lesJsonFil(brettFil, null);
+        if (!gyldigInnhold(b?.innhold)) return svarJson(res, 400, { feil: "Brettet er ødelagt." });
+        if (fs.existsSync(innFil)) fs.copyFileSync(innFil, innFil + ".bak");
+        skrivJsonFil(innFil, b.innhold);
+        if (!tilMal) sendTil(bruker);
+        return svarJson(res, 200, { ok: true });
+      }
+      if (id && !deler[1] && req.method === "PUT") {
+        const data = await lesJsonKropp(req, 10000);
+        const navn = navnFra(data?.navn);
+        if (!navn) return svarJson(res, 400, { feil: "Gi brettet et navn." });
+        const b = lesJsonFil(brettFil, null);
+        // Med «erstatt» lagres brettet du har nå over det gamle.
+        if (data?.erstatt) {
+          const innhold = lesJsonFil(innFil, null);
+          if (!gyldigInnhold(innhold)) return svarJson(res, 400, { feil: "Det er ikke noe brett å lagre ennå." });
+          b.innhold = innhold;
+          b.lagret = new Date().toISOString();
+        }
+        b.navn = navn;
+        skrivJsonFil(brettFil, b);
+        return svarJson(res, 200, { ok: true });
+      }
+      if (id && !deler[1] && req.method === "DELETE") {
+        fs.rmSync(brettFil, { force: true });
+        return svarJson(res, 200, { ok: true });
+      }
+      return svarJson(res, 405, { feil: "Ikke støttet." });
+    }
     if (sti === "/api/opplasting" && req.method === "POST") {
       if (mal ? !admin : !bruker) return nekt("Du må logge inn.");
       const navn = url.searchParams.get("navn") || "fil";
@@ -428,6 +499,7 @@ async function api(req, res, sti) {
       fs.rmSync(path.join(INNHOLDMAPPE, navn + ".json"), { force: true });
       fs.rmSync(path.join(INNHOLDMAPPE, navn + ".json.bak"), { force: true });
       fs.rmSync(brukerMappe(navn), { recursive: true, force: true });
+      fs.rmSync(path.join(BIBLIOTEK, navn), { recursive: true, force: true });
       sendTil(navn);
       return svarJson(res, 200, { ok: true });
     }
