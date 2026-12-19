@@ -95,4 +95,5 @@ Innholdet du har lagret på Railway (på lagringsdisken), blir ikke overskrevet.
 - **Musikk:** KI-en velger sangene. Serveren henter et lydklipp på 30 sekunder av hver sang fra Apples gratis musikksøk (iTunes) og lagrer det. Sanger som ikke finnes, blir byttet ut. Ruter uten lydklipp får ⚠️.
 - **Bilder:** OpenAI tegner bildene (krever `OPENAI_API_KEY`, noen få kroner per bildekategori). OpenAI kan ikke tegne kjente filmfigurer nøyaktig. `KI_BILDEMODELL` kan velge bildemodellen.
 - I kategorivinduet kan administratoren også trykke **✨ Lag nye spørsmål til denne kategorien**.
+- **Vanskelighetsgrad:** Velg Lett, Middels, Vanskelig eller Ekspert. Valget blir husket til neste gang.
 - KI-en kan ta feil. Les gjennom spørsmålene før dere spiller.

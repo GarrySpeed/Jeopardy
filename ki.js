@@ -36,19 +36,35 @@ const TYPE_REGLER = {
   - "svar" er kort.`
 };
 
-function lagInstruks(kategorier) {
+const NIVAER = {
+  lett: `Vanskelighetsgrad: LETT. Spørsmålene er for hele familien, også barn fra 10 år. 100 er svært lett, og 500 er middels vanskelig.`,
+  middels: `Vanskelighetsgrad: MIDDELS. Spørsmålene er for voksne på en fest. 100 er lett, og 500 er vanskelig.`,
+  vanskelig: `Vanskelighetsgrad: VANSKELIG. Spørsmålene er for folk som liker quiz. Unngå de mest kjente faktaene og de mest opplagte svarene. 100 er middels vanskelig, og 500 er svært vanskelig og krever detaljkunnskap.`,
+  ekspert: `Vanskelighetsgrad: EKSPERT. Spørsmålene er for quiz-eksperter. Alle spørsmålene krever god kunnskap, og 400 og 500 skal bare de aller beste klare. Spør om detaljer, bakgrunn og mindre kjente fakta, men bare fakta du er helt sikker på.`
+};
+const MUSIKK_NIVA = {
+  lett: "Velg de aller mest kjente sangene.",
+  middels: "Velg kjente sanger.",
+  vanskelig: "Velg også mindre opplagte sanger og mindre kjente spor, men de må finnes på iTunes. Spør gjerne om detaljer som år, film eller originalartist.",
+  ekspert: "Velg mindre kjente sanger og innspillinger, men de må finnes på iTunes. Spør om detaljer som originalartist, år, album eller film."
+};
+
+function lagInstruks(kategorier, niva = "middels") {
   const liste = kategorier.map((k, i) => `${i + 1}. «${k.navn}»${k.undertittel ? ` (${k.undertittel})` : ""} – type: ${k.type}`).join("\n");
-  const typer = [...new Set(kategorier.map((k) => k.type))].map((t) => `Type ${t}: ${TYPE_REGLER[t]}`).join("\n\n");
+  const typer = [...new Set(kategorier.map((k) => k.type))]
+    .map((t) => `Type ${t}: ${TYPE_REGLER[t]}${t === "lyd" ? "\n  - " + MUSIKK_NIVA[niva] : ""}`).join("\n\n");
   return `Du lager spørsmål til et Jeopardy-spill med juletema for en norsk familie- eller firmafest.
 
 Lag nøyaktig 5 spørsmål til hver av disse kategoriene:
 ${liste}
 
+${NIVAER[niva]}
+
 ${typer}
 
 Regler for alle:
 - Skriv på norsk bokmål (bortsett fra "motiv").
-- Spørsmålene har poengene 100, 200, 300, 400 og 500. 100 er lett og 500 er vanskelig.
+- Spørsmålene har poengene 100, 200, 300, 400 og 500, og blir vanskeligere for hvert trinn.
 - Bruk bare fakta som du er helt sikker på. Unngå tall og årstall som er usikre.
 - Hvert spørsmål skal ha ett klart og kort svar (helst 1 til 5 ord).
 - Ikke gjenta det samme svaret i en kategori, og ikke la spørsmålet avsløre svaret.
@@ -188,14 +204,15 @@ async function iRekke(oppgaver, antall) {
 // ---------- Hovedfunksjon ----------
 // kategorier: [{ navn, undertittel, type }]. lagreFil(buffer, filendelse) gir filstien i spillet.
 // Gir { kategorier: [{ navn, type, sporsmal: [5 stk] }], merknader: [tekst] }.
-async function lagSporsmal(kategorier, lagreFil) {
+async function lagSporsmal(kategorier, lagreFil, niva = "middels") {
+  if (!NIVAER[niva]) niva = "middels";
   const t = valgtTjeneste();
   if (!t) throw new Error("Ingen KI-tjeneste er satt opp.");
   if (kategorier.some((k) => k.type === "bit") && !kanLageBilder()) {
     throw new Error("Bilder krever OPENAI_API_KEY på serveren.");
   }
   const merknader = [];
-  const tolket = tolkSvar(await sporKi(t, lagInstruks(kategorier)));
+  const tolket = tolkSvar(await sporKi(t, lagInstruks(kategorier, niva)));
   const fraKi = Array.isArray(tolket.kategorier) ? tolket.kategorier : [];
 
   const ferdige = kategorier.map((k, i) => {
@@ -232,7 +249,8 @@ async function lagSporsmal(kategorier, lagreFil) {
     try {
       const brukt = musikk.flatMap((k) => k.sporsmal.map((sp) => `${sp._sang.artist} – ${sp._sang.tittel}`)).join("; ");
       const instruks = `Disse sangene fant vi ikke som lydklipp: ${mangler.map(({ sp }) => `${sp._sang.artist} – ${sp._sang.tittel}`).join("; ")}.
-Lag nye musikkspørsmål som erstatter dem. Bruk andre, svært kjente innspillinger. Ikke bruk disse sangene: ${brukt}.
+Lag nye musikkspørsmål som erstatter dem. Bruk andre innspillinger som finnes på iTunes. Ikke bruk disse sangene: ${brukt}.
+${NIVAER[niva]}
 ${TYPE_REGLER.lyd}
 Svar BARE med JSON: {"sporsmal":[${mangler.map(({ k, sp }) => `{"kategori":"${k.navn.replace(/"/g, "'")}","poeng":${sp.poeng},"tekst":"...","svar":"...","sang":{"artist":"...","tittel":"..."}}`).join(",")}]}`;
       const nye = tolkSvar(await sporKi(t, instruks)).sporsmal || [];

@@ -369,7 +369,7 @@ async function api(req, res, sti) {
         return "media/opplastet/" + (tilMal ? "" : bruker + "/") + filnavn;
       };
       try {
-        return svarJson(res, 200, await ki.lagSporsmal(kategorier, lagreFil));
+        return svarJson(res, 200, await ki.lagSporsmal(kategorier, lagreFil, String(data?.niva || "middels")));
       } catch (e) {
         console.log("KI-feil:", e.message);
         return svarJson(res, 502, { feil: "Kunne ikke lage spørsmål: " + e.message });

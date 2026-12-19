@@ -73,6 +73,10 @@ async function hentMeg() {
   $("til-spillet").href = meg.bruker ? "/?fortsett=1" : "/";
   // KI-knappene vises bare for administratoren, og bare når serveren har en nøkkel.
   $("nb-ki").classList.toggle("skjult", !meg.ki);
+  $("nb-niva-felt").classList.toggle("skjult", !meg.ki);
+  // Husk valgt vanskelighetsgrad til neste gang.
+  const lagretNiva = localStorage.getItem("jj-niva");
+  if (lagretNiva) $("nb-niva").value = $("k-niva").value = lagretNiva;
   return true;
 }
 
@@ -394,11 +398,11 @@ function bekreftErstatt() {
   return confirm("Det nye brettet erstatter alle spørsmålene du har nå. Fortsette?");
 }
 
-async function sporKi(kategorier) {
+async function sporKi(kategorier, niva) {
   const svar = await fetch("/api/lag-sporsmal?" + malDel(), {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ kategorier })
+    body: JSON.stringify({ kategorier, niva })
   });
   const svarData = await svar.json().catch(() => ({}));
   if (!svar.ok) throw new Error(svarData.feil || "Ukjent feil");
@@ -418,7 +422,7 @@ async function lagBrettMedKi() {
   const medFiler = valgte.some((k) => k.type !== "tekst");
   settNbStatus(medFiler ? "✨ Lager spørsmål, henter musikk og tegner bilder … Dette kan ta opptil to minutter." : "✨ Lager spørsmål … Dette kan ta opptil ett minutt.", "advarsel");
   try {
-    const svar = await sporKi(valgte);
+    const svar = await sporKi(valgte, $("nb-niva").value);
     data.kategorier = svar.kategorier.map((k, i) => ({ ...tomKategori(k.navn, valgte[i]?.type || k.type), sporsmal: k.sporsmal }));
     $("brett-modal").classList.add("skjult");
     tegn();
@@ -452,7 +456,7 @@ async function kiForKategori() {
   boks.classList.add("venter");
   knapp.textContent = "✨ Lager spørsmål …";
   try {
-    const svar = await sporKi([{ navn, undertittel: $("k-under").value.trim(), type: $("k-type").value }]);
+    const svar = await sporKi([{ navn, undertittel: $("k-under").value.trim(), type: $("k-type").value }], $("k-niva").value);
     const kat = data.kategorier[aktivKat];
     kat.sporsmal = svar.kategorier[0].sporsmal;
     lukkKategori(true);
@@ -473,6 +477,10 @@ $("nb-ki").onclick = lagBrettMedKi;
 $("nb-tomt").onclick = lagTomtBrett;
 $("nb-avbryt").onclick = () => $("brett-modal").classList.add("skjult");
 $("k-ki").onclick = kiForKategori;
+$("nb-niva").onchange = $("k-niva").onchange = (e) => {
+  localStorage.setItem("jj-niva", e.target.value);
+  $("nb-niva").value = $("k-niva").value = e.target.value;
+};
 $("vis-brukere").onclick = visBrukere;
 $("hent-standard").onclick = hentStandard;
 $("til-mal").onclick = (e) => { if (ulagret && !confirm("Du har endringer som ikke er lagret. Fortsette likevel?")) e.preventDefault(); };

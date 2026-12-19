@@ -51,6 +51,14 @@
       <div class="knapperad">
         <button id="nb-flere" class="knapp sekundar liten">+ Én kategori til</button>
       </div>
+      <label id="nb-niva-felt" class="skjult">Vanskelighetsgrad
+        <select id="nb-niva">
+          <option value="lett">🟢 Lett – for hele familien</option>
+          <option value="middels" selected>🟡 Middels – for voksne</option>
+          <option value="vanskelig">🟠 Vanskelig – for quiz-folk</option>
+          <option value="ekspert">🔴 Ekspert – bare for de beste</option>
+        </select>
+      </label>
       <p id="nb-status" class="lagre-status"></p>
       <div class="knapperad">
         <button id="nb-ki" class="knapp gronn skjult">✨ Lag spørsmål</button>
@@ -79,6 +87,12 @@
         <button id="k-slett" class="knapp liten">🗑 Slett kategori</button>
       </div>
       <div class="knapperad">
+        <select id="k-niva" class="skjult" title="Vanskelighetsgrad">
+          <option value="lett">🟢 Lett</option>
+          <option value="middels" selected>🟡 Middels</option>
+          <option value="vanskelig">🟠 Vanskelig</option>
+          <option value="ekspert">🔴 Ekspert</option>
+        </select>
         <button id="k-ki" class="knapp sekundar liten skjult">✨ Lag nye spørsmål til denne kategorien</button>
       </div>
       <div class="knapperad">
