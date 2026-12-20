@@ -95,7 +95,8 @@ Innholdet du har lagret på Railway (på lagringsdisken), blir ikke overskrevet.
 - **✨ Lag spørsmål** lager fem spørsmål med svar til hver kategori, fra lett (100) til vanskelig (500). Foreløpig kan bare administratoren bruke dette, og bare når `OPENAI_API_KEY` er satt.
 - **Musikk:** KI-en velger sangene. Serveren henter et lydklipp på 30 sekunder av hver sang fra Apples gratis musikksøk (iTunes) og lagrer det. Sanger som ikke finnes, blir byttet ut. Ruter uten lydklipp får ⚠️.
 - **Bilder:** OpenAI tegner bildene (krever `OPENAI_API_KEY`, noen få kroner per bildekategori). OpenAI kan ikke tegne kjente filmfigurer nøyaktig. `KI_BILDEMODELL` kan velge bildemodellen.
-- I kategorivinduet kan administratoren også trykke **✨ Lag nye spørsmål til denne kategorien**.
+- Under hver kategori i **Nytt brett** kan du legge inn en valgfri **Beskrivelse til KI**, for eksempel «Bare norske filmer fra 1990-tallet». Beskrivelsen lagres med kategorien og brukes også når du lager nye spørsmål senere.
+- Administratoren kan lage nye spørsmål til en hel kategori eller velge **Generer nytt spørsmål** i én rute. Den nye ruten beholder poengverdien og blir først tatt i bruk i brettet når du velger **Ferdig**. Velg **Lagre endringer** for å lagre brettet.
 - **Vanskelighetsgrad:** Velg Lett, Middels, Vanskelig eller Ekspert. Valget blir husket til neste gang.
 - KI-en kan ta feil. Les gjennom spørsmålene før dere spiller.
 

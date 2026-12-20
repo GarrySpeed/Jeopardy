@@ -102,6 +102,7 @@
       <h2>Kategori</h2>
       <label>Navn <input type="text" id="k-navn"></label>
       <label>Undertittel <input type="text" id="k-under" placeholder="For eksempel «Lytt til musikken»"></label>
+      <label>Beskrivelse til KI <textarea id="k-beskrivelse" rows="2" maxlength="600" placeholder="Avgrens emnet, for eksempel til naturgeografi i Nord-Norge"></textarea></label>
       <label>Type spørsmål
         <select id="k-type">
           <option value="tekst">Tekst – vanlige spørsmål</option>
@@ -137,6 +138,8 @@
       <label>Poeng <input type="number" id="s-poeng" min="0" step="100"></label>
       <label>Spørsmål (vises for lagene) <textarea id="s-tekst" rows="2"></textarea></label>
       <label>Svar <input type="text" id="s-svar"></label>
+      <button type="button" id="s-ki" class="knapp sekundar liten skjult">Generer nytt spørsmål</button>
+      <p id="s-ki-status" class="lagre-status skjult" role="status"></p>
 
       <div id="s-lyd" class="medie-del">
         <h3>🎵 Musikk</h3>

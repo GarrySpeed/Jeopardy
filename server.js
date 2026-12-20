@@ -347,15 +347,21 @@ async function api(req, res, sti) {
       // Foreløpig bare for administratoren.
       if (!admin) return nekt("Bare administratoren kan lage spørsmål med KI.");
       if (!ki.valgtTjeneste()) return svarJson(res, 503, { feil: "Ingen KI-tjeneste er satt opp på serveren." });
-      const data = await lesJsonKropp(req, 20000);
+      const data = await lesJsonKropp(req, 48000);
+      const enkelt = data?.enkelt;
+      if (enkelt != null && (!Number.isSafeInteger(enkelt.poeng) || enkelt.poeng < 0)) {
+        return svarJson(res, 400, { feil: "Ugyldig poengverdi." });
+      }
       const kategorier = (Array.isArray(data?.kategorier) ? data.kategorier : [])
         .map((k) => ({
           navn: String(k?.navn || "").trim().slice(0, 80),
           undertittel: String(k?.undertittel || "").trim().slice(0, 80),
+          beskrivelse: String(k?.beskrivelse || "").trim().slice(0, 600),
           type: ["tekst", "lyd", "bit"].includes(k?.type) ? k.type : "tekst"
         }))
         .filter((k) => k.navn);
       if (!kategorier.length || kategorier.length > 8) return svarJson(res, 400, { feil: "Skriv inn mellom 1 og 8 kategorier." });
+      if (enkelt != null && kategorier.length !== 1) return svarJson(res, 400, { feil: "Velg én kategori for enkeltspørsmålet." });
       if (kategorier.some((k) => k.type === "bit") && !ki.kanLageBilder()) {
         return svarJson(res, 400, { feil: "Bildespørsmål krever OPENAI_API_KEY på serveren." });
       }
@@ -372,7 +378,13 @@ async function api(req, res, sti) {
         return "media/opplastet/" + (tilMal ? "" : bruker + "/") + filnavn;
       };
       try {
-        return svarJson(res, 200, await ki.lagSporsmal(kategorier, lagreFil, String(data?.niva || "middels")));
+        return svarJson(res, 200, await ki.lagSporsmal(kategorier, lagreFil, String(data?.niva || "middels"), enkelt == null ? null : {
+          poeng: enkelt.poeng,
+          unngaa: (Array.isArray(enkelt.unngaa) ? enkelt.unngaa : []).slice(0, 8).map((s) => ({
+            tekst: String(s?.tekst || "").slice(0, 400),
+            svar: String(s?.svar || "").slice(0, 200)
+          }))
+        }));
       } catch (e) {
         console.log("KI-feil:", e.message);
         return svarJson(res, 502, { feil: "Kunne ikke lage spørsmål: " + e.message });

@@ -167,6 +167,7 @@ function aapneKategori(k) {
   const kat = data.kategorier[k];
   $("k-navn").value = kat.navn;
   $("k-under").value = kat.undertittel || "";
+  $("k-beskrivelse").value = kat.beskrivelse || "";
   $("k-type").value = kat.type || "tekst";
   $("k-venstre").disabled = k === 0;
   $("k-hoyre").disabled = k === data.kategorier.length - 1;
@@ -180,6 +181,7 @@ function lukkKategori(lagreEndring) {
     const kat = data.kategorier[aktivKat];
     kat.navn = $("k-navn").value.trim();
     kat.undertittel = $("k-under").value.trim();
+    kat.beskrivelse = $("k-beskrivelse").value.trim();
     kat.type = $("k-type").value;
     markerUlagret();
     tegn();
@@ -240,6 +242,9 @@ function aapneSporsmal(k, s) {
   }
   visMedia();
   $("sp-modal").classList.remove("skjult");
+  $("sp-modal").querySelectorAll("input, textarea, button").forEach((el) => { el.disabled = false; });
+  $("s-ki").classList.toggle("skjult", !meg.ki);
+  $("s-ki-status").classList.add("skjult");
   $("s-tekst").focus();
 }
 
@@ -258,22 +263,29 @@ function visMedia() {
 }
 
 async function velgFil(fil, type) {
-  if (!fil) return;
+  const aapen = aktivSp;
+  if (!fil || !aapen || aapen.genererer || aapen.lasterOpp) return;
   if (type === "bit" && !fil.type.startsWith("image/")) return alert("Velg en bildefil.");
   if (type === "lyd" && !fil.type.startsWith("audio/")) return alert("Velg en lydfil.");
   const statusId = type === "lyd" ? "s-lyd-status" : "s-bilde-vis";
   $(statusId).textContent = "Laster opp …";
+  aapen.lasterOpp = true;
   try {
-    aktivSp.kladd.fil = await lastOpp(fil);
+    const sti = await lastOpp(fil);
+    if (aktivSp !== aapen) return;
+    aapen.kladd.fil = sti;
     if (type === "lyd") { aktivSp.kladd.spotify = ""; $("s-spotify").value = ""; }
   } catch (e) {
-    alert(e.message);
+    if (aktivSp === aapen) alert(e.message);
+  } finally {
+    aapen.lasterOpp = false;
   }
-  visMedia();
+  if (aktivSp === aapen) visMedia();
 }
 
 function lukkSporsmal(lagreEndring) {
   if (lagreEndring) {
+    if (!aktivSp || aktivSp.genererer || aktivSp.lasterOpp) return;
     const sp = aktivSp.kladd;
     const lenke = $("s-spotify").value.trim();
     const id = lenke ? spotifyId(lenke) : "";
@@ -353,7 +365,18 @@ function feltRad(verdi = "") {
   const valg = document.createElement("select");
   valg.title = "Type spørsmål";
   valg.innerHTML = `<option value="tekst">📝 Tekst</option><option value="lyd">🎵 Musikk</option><option value="bit">🧩 Bilde</option>`;
-  rad.append(i, valg);
+  valg.setAttribute("aria-label", "Spørsmålstype for " + i.placeholder.toLowerCase());
+  i.setAttribute("aria-label", i.placeholder);
+  const etikett = document.createElement("label");
+  etikett.className = "nb-beskrivelse";
+  etikett.textContent = "Beskrivelse til KI (valgfritt)";
+  const beskrivelse = document.createElement("textarea");
+  beskrivelse.rows = 2;
+  beskrivelse.maxLength = 600;
+  beskrivelse.placeholder = "For eksempel: bare norske filmer fra 1990-tallet";
+  beskrivelse.setAttribute("aria-label", "Beskrivelse for " + i.placeholder.toLowerCase());
+  etikett.appendChild(beskrivelse);
+  rad.append(i, valg, etikett);
   $("nb-felt").appendChild(rad);
   $("nb-flere").disabled = $("nb-felt").children.length >= 8;
   return i;
@@ -363,7 +386,7 @@ function aapneNyttBrett() {
   $("nb-felt").innerHTML = "";
   for (let i = 0; i < 5; i++) feltRad();
   $("nb-hjelp").textContent = meg.ki
-    ? "Skriv inn kategoriene. Trykk «✨ Lag spørsmål», så lager KI-en fem spørsmål med svar til hver kategori, fra lett (100) til vanskelig (500). Velg type til høyre: til musikk henter den lydklipp, og til bilder tegner den bildene. Det tar opptil to minutter. Les gjennom spørsmålene før dere spiller."
+    ? "Skriv inn kategoriene. Bruk beskrivelsen til å avgrense hva KI-en skal spørre om. Trykk «✨ Lag spørsmål», så lager KI-en fem spørsmål med svar til hver kategori, fra lett (100) til vanskelig (500). Velg type til høyre: til musikk henter den lydklipp, og til bilder tegner den bildene. Det tar opptil to minutter. Les gjennom spørsmålene før dere spiller."
     : "Skriv inn kategoriene. Du får et tomt brett, og så skriver du spørsmålene selv.";
   settNbStatus("");
   $("brett-modal").classList.remove("skjult");
@@ -379,23 +402,23 @@ const UNDERTITTEL = { tekst: "", lyd: "Lytt til musikken", bit: "Bit for bit" };
 
 function nyeKategorier() {
   return [...$("nb-felt").querySelectorAll(".nb-rad")]
-    .map((rad) => ({ navn: rad.querySelector("input").value.trim(), type: rad.querySelector("select").value }))
+    .map((rad) => ({ navn: rad.querySelector("input").value.trim(), type: rad.querySelector("select").value, beskrivelse: rad.querySelector("textarea").value.trim() }))
     .filter((k) => k.navn);
 }
 
-function tomKategori(navn, type = "tekst") {
-  return { navn, undertittel: UNDERTITTEL[type], type, sporsmal: Array.from({ length: RADER }, (_, i) => nyttSporsmal((i + 1) * 100)) };
+function tomKategori(navn, type = "tekst", beskrivelse = "") {
+  return { navn, undertittel: UNDERTITTEL[type], type, beskrivelse, sporsmal: Array.from({ length: RADER }, (_, i) => nyttSporsmal((i + 1) * 100)) };
 }
 
 function bekreftErstatt() {
   return confirm("Det nye brettet erstatter alle spørsmålene du har nå. Fortsette?");
 }
 
-async function sporKi(kategorier, niva) {
+async function sporKi(kategorier, niva, enkelt) {
   const svar = await fetch("/api/lag-sporsmal?" + malDel(), {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ kategorier, niva })
+    body: JSON.stringify({ kategorier, niva, enkelt })
   });
   const svarData = await svar.json().catch(() => ({}));
   if (!svar.ok) throw new Error(svarData.feil || "Ukjent feil");
@@ -416,7 +439,7 @@ async function lagBrettMedKi() {
   settNbStatus(medFiler ? "✨ Lager spørsmål, henter musikk og tegner bilder … Dette kan ta opptil to minutter." : "✨ Lager spørsmål … Dette kan ta opptil ett minutt.", "advarsel");
   try {
     const svar = await sporKi(valgte, $("nb-niva").value);
-    data.kategorier = svar.kategorier.map((k, i) => ({ ...tomKategori(k.navn, valgte[i]?.type || k.type), sporsmal: k.sporsmal }));
+    data.kategorier = svar.kategorier.map((k, i) => ({ ...tomKategori(k.navn, k.type, k.beskrivelse ?? valgte[i]?.beskrivelse), sporsmal: k.sporsmal }));
     $("brett-modal").classList.add("skjult");
     tegn();
     await lagre();
@@ -433,7 +456,7 @@ function lagTomtBrett() {
   const valgte = nyeKategorier();
   if (!valgte.length) return settNbStatus("Skriv inn minst én kategori.", "feil");
   if (!bekreftErstatt()) return;
-  data.kategorier = valgte.map((k) => tomKategori(k.navn, k.type));
+  data.kategorier = valgte.map((k) => tomKategori(k.navn, k.type, k.beskrivelse));
   $("brett-modal").classList.add("skjult");
   markerUlagret();
   tegn();
@@ -449,7 +472,7 @@ async function kiForKategori() {
   boks.classList.add("venter");
   knapp.textContent = "✨ Lager spørsmål …";
   try {
-    const svar = await sporKi([{ navn, undertittel: $("k-under").value.trim(), type: $("k-type").value }], $("k-niva").value);
+    const svar = await sporKi([{ navn, undertittel: $("k-under").value.trim(), beskrivelse: $("k-beskrivelse").value.trim(), type: $("k-type").value }], $("k-niva").value);
     const kat = data.kategorier[aktivKat];
     kat.sporsmal = svar.kategorier[0].sporsmal;
     lukkKategori(true);
@@ -460,6 +483,48 @@ async function kiForKategori() {
   } finally {
     boks.classList.remove("venter");
     knapp.textContent = "✨ Lag nye spørsmål til denne kategorien";
+  }
+}
+
+// Bytt bare kladden i det åpne spørsmålsvinduet.
+async function kiForSporsmal() {
+  const aapen = aktivSp;
+  if (!aapen || !meg.ki || aapen.genererer || aapen.lasterOpp) return;
+  const kat = data.kategorier[aapen.k];
+  const poeng = Math.max(0, Number($("s-poeng").value) || 0);
+  if (!Number.isSafeInteger(poeng)) return alert("Skriv inn en gyldig poengverdi.");
+  if (!kat.navn.trim()) return alert("Gi kategorien et navn først.");
+  const status = $("s-ki-status");
+  const vis = (tekst) => { status.textContent = tekst; status.classList.remove("skjult"); };
+  const unngaa = [...kat.sporsmal, { tekst: $("s-tekst").value, svar: $("s-svar").value }]
+    .filter((sp) => sp && (sp.tekst || sp.svar));
+  const boks = $("sp-modal").querySelector(".modal-boks");
+  const felt = [...boks.querySelectorAll("input, textarea, button")].filter((el) => el.id !== "s-avbryt" && !el.disabled);
+  felt.forEach((el) => { el.disabled = true; });
+  aapen.genererer = true;
+  vis("Lager nytt spørsmål …");
+  try {
+    const { kategorier, merknader } = await sporKi([{ navn: kat.navn, undertittel: kat.undertittel,
+      beskrivelse: kat.beskrivelse, type: kat.type }], $("k-niva").value, { poeng, unngaa });
+    if (aktivSp !== aapen) return;
+    const sp = kategorier?.[0]?.sporsmal?.[0];
+    if (!sp?.tekst || !sp?.svar) throw new Error("KI-en ga ikke et fullstendig spørsmål.");
+    aapen.kladd = sp;
+    $("s-tekst").value = sp.tekst;
+    $("s-svar").value = sp.svar;
+    $("s-spotify").value = "";
+    $("s-spotify").classList.remove("feil");
+    $("s-start").value = sp.start || "";
+    $("s-lydfil").value = $("s-bildefil").value = "";
+    visMedia();
+    vis(merknader?.length ? merknader.join(" ") : "Nytt spørsmål klart. Velg Ferdig for å bruke det.");
+  } catch (e) {
+    if (aktivSp === aapen) vis(e.message);
+  } finally {
+    if (aktivSp === aapen) {
+      felt.forEach((el) => { el.disabled = false; });
+      aapen.genererer = false;
+    }
   }
 }
 
@@ -635,6 +700,7 @@ $("k-avbryt").onclick = () => lukkKategori(false);
 $("k-venstre").onclick = () => flyttKategori(-1);
 $("k-hoyre").onclick = () => flyttKategori(1);
 $("k-slett").onclick = slettKategori;
+$("s-ki").onclick = kiForSporsmal;
 $("s-ferdig").onclick = () => lukkSporsmal(true);
 $("s-avbryt").onclick = () => lukkSporsmal(false);
 $("s-spotify").onchange = () => {

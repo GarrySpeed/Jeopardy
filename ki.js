@@ -29,7 +29,7 @@ const TYPE_REGLER = {
   - "sang" er {"artist": "...", "tittel": "..."} for en kjent innspilling som finnes på Spotify og iTunes. Bruk den originale artisten og den offisielle tittelen.
   - "tekst" er det deltakerne skal svare på, for eksempel «Hvilken film er denne sangen fra?» eller «Hvem synger?». Ikke skriv sangtittelen eller artisten i "tekst".
   - "svar" er svaret, og kan gjerne ta med sang og artist i parentes.
-  - Bruk fem forskjellige sanger.`,
+  - Ikke bruk samme sang i flere spørsmål.`,
   bit: `Bildespørsmål: et bilde blir vist bit for bit, og deltakerne skal gjette hva det viser. Hvert spørsmål har "poeng", "tekst", "svar" og "motiv".
   - "motiv" er en detaljert beskrivelse PÅ ENGELSK av bildet som skal tegnes. Ingen bokstaver, ord, tall, logoer eller skilt i bildet. Ikke be om kjente, opphavsrettslig beskyttede figurer; beskriv heller en scene som minner om dem.
   - "tekst" er spørsmålet, for eksempel «Hva viser bildet?».
@@ -49,22 +49,26 @@ const MUSIKK_NIVA = {
   ekspert: "Velg mindre kjente sanger og innspillinger, men de må finnes på iTunes. Spør om detaljer som originalartist, år, album eller film."
 };
 
-function lagInstruks(kategorier, niva = "middels") {
-  const liste = kategorier.map((k, i) => `${i + 1}. «${k.navn}»${k.undertittel ? ` (${k.undertittel})` : ""} – type: ${k.type}`).join("\n");
+const STANDARD_POENG = [100, 200, 300, 400, 500];
+
+function lagInstruks(kategorier, niva, enkelt) {
+  const liste = kategorier.map((k, i) => `${i + 1}. «${k.navn}»${k.undertittel ? ` (${k.undertittel})` : ""} – type: ${k.type}${k.beskrivelse ? "\n   Emneavgrensning: " + JSON.stringify(k.beskrivelse) : ""}`).join("\n");
   const typer = [...new Set(kategorier.map((k) => k.type))]
     .map((t) => `Type ${t}: ${TYPE_REGLER[t]}${t === "lyd" ? "\n  - " + MUSIKK_NIVA[niva] : ""}`).join("\n\n");
   return `Du lager spørsmål til et Jeopardy-spill med juletema for en norsk familie- eller firmafest.
 
-Lag nøyaktig 5 spørsmål til hver av disse kategoriene:
+${enkelt ? `Lag nøyaktig ett nytt spørsmål til ${enkelt.poeng} poeng. Bruk poengverdien og nivået som veiledning.` : "Lag nøyaktig 5 spørsmål til hver av disse kategoriene:"}
 ${liste}
 
 ${NIVAER[niva]}
+${enkelt ? "Ikke gjenta eksisterende spørsmål eller svar: " + JSON.stringify(enkelt.unngaa) : ""}
 
 ${typer}
 
 Regler for alle:
 - Skriv på norsk bokmål (bortsett fra "motiv").
-- Spørsmålene har poengene 100, 200, 300, 400 og 500, og blir vanskeligere for hvert trinn.
+- Bruk emneavgrensningen for kategorien når den er oppgitt.
+${enkelt ? "" : "- Spørsmålene har poengene 100, 200, 300, 400 og 500, og blir vanskeligere for hvert trinn."}
 - Bruk bare fakta som du er helt sikker på. Unngå tall og årstall som er usikre.
 - Hvert spørsmål skal ha ett klart og kort svar (helst 1 til 5 ord).
 - Ikke gjenta det samme svaret i en kategori, og ikke la spørsmålet avsløre svaret.
@@ -72,7 +76,7 @@ Regler for alle:
 - Hvis en kategori ikke har med jul å gjøre, lag vanlige spørsmål om kategorien.
 
 Svar BARE med JSON i dette formatet, uten annen tekst:
-{"kategorier":[{"navn":"<kategorinavnet nøyaktig som over>","sporsmal":[{"poeng":100,"tekst":"...","svar":"..."}]}]}`;
+{"kategorier":[{"navn":"<kategorinavnet nøyaktig som over>","sporsmal":[{"poeng":${enkelt?.poeng ?? 100},"tekst":"...","svar":"..."}]}]}`;
 }
 
 // ---------- Kall til KI-tjenesten ----------
@@ -204,29 +208,30 @@ async function iRekke(oppgaver, antall) {
 // ---------- Hovedfunksjon ----------
 // kategorier: [{ navn, undertittel, type }]. lagreFil(buffer, filendelse) gir filstien i spillet.
 // Gir { kategorier: [{ navn, type, sporsmal: [5 stk] }], merknader: [tekst] }.
-async function lagSporsmal(kategorier, lagreFil, niva = "middels") {
-  if (!NIVAER[niva]) niva = "middels";
+async function lagSporsmal(kategorier, lagreFil, niva = "middels", enkelt = null) {
+  if (!Object.hasOwn(NIVAER, niva)) niva = "middels";
+  const poengliste = enkelt ? [enkelt.poeng] : STANDARD_POENG;
   const t = valgtTjeneste();
   if (!t) throw new Error("Ingen KI-tjeneste er satt opp.");
   if (kategorier.some((k) => k.type === "bit") && !kanLageBilder()) {
     throw new Error("Bilder krever OPENAI_API_KEY på serveren.");
   }
   const merknader = [];
-  const tolket = tolkSvar(await sporKi(t, lagInstruks(kategorier, niva)));
+  const tolket = tolkSvar(await sporKi(t, lagInstruks(kategorier, niva, enkelt)));
   const fraKi = Array.isArray(tolket.kategorier) ? tolket.kategorier : [];
 
   const ferdige = kategorier.map((k, i) => {
     const treff = fraKi.find((f) => kort(f.navn, 200).toLowerCase() === k.navn.toLowerCase()) || fraKi[i];
     const liste = Array.isArray(treff?.sporsmal) ? treff.sporsmal : [];
-    const sporsmal = [100, 200, 300, 400, 500].map((poeng, j) => {
+    const sporsmal = poengliste.map((poeng, j) => {
       const s = liste.find((x) => Number(x.poeng) === poeng) || liste[j] || {};
       const sp = { poeng, tekst: kort(s.tekst, 400), svar: kort(s.svar, 200) };
       if (k.type === "lyd") { sp.start = 0; sp._sang = { artist: kort(s.sang?.artist, 120), tittel: kort(s.sang?.tittel, 160) }; }
       if (k.type === "bit") sp._motiv = kort(s.motiv, 1500) || sp.svar;
       return sp;
     });
-    if (sporsmal.some((s) => !s.tekst || !s.svar)) throw new Error(`KI-en laget ikke fem hele spørsmål til «${k.navn}». Prøv igjen.`);
-    return { navn: k.navn, type: k.type, sporsmal };
+    if (sporsmal.some((s) => !s.tekst || !s.svar)) throw new Error(`KI-en laget ikke ${enkelt ? "et helt spørsmål" : "fem hele spørsmål"} til «${k.navn}». Prøv igjen.`);
+    return { navn: k.navn, type: k.type, beskrivelse: k.beskrivelse, sporsmal };
   });
 
   // Musikk: finn og lagre lydklipp. Sanger som ikke finnes, får ett nytt forsøk med en annen sang.
@@ -252,6 +257,8 @@ async function lagSporsmal(kategorier, lagreFil, niva = "middels") {
 Lag nye musikkspørsmål som erstatter dem. Bruk andre innspillinger som finnes på iTunes. Ikke bruk disse sangene: ${brukt}.
 ${NIVAER[niva]}
 ${TYPE_REGLER.lyd}
+Kategorienes emneavgrensninger: ${JSON.stringify(musikk.map(({ navn, beskrivelse }) => ({ navn, beskrivelse })))}
+${enkelt ? "Ikke gjenta eksisterende spørsmål eller svar: " + JSON.stringify(enkelt.unngaa) : ""}
 Svar BARE med JSON: {"sporsmal":[${mangler.map(({ k, sp }) => `{"kategori":"${k.navn.replace(/"/g, "'")}","poeng":${sp.poeng},"tekst":"...","svar":"...","sang":{"artist":"...","tittel":"..."}}`).join(",")}]}`;
       const nye = tolkSvar(await sporKi(t, instruks)).sporsmal || [];
       await iRekke(mangler.map(({ k, sp }, i) => async () => {
