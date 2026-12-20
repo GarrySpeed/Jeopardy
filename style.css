@@ -274,3 +274,34 @@ a.knapp { text-decoration: none; display: inline-block; }
 .bib-info small { font-size: .8rem; color: #ffe8a3; }
 .bib-knapper { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; flex: none; }
 @media (max-width: 700px) { .bib-rad { flex-direction: column; align-items: stretch; } .bib-lagre { flex-direction: column; } }
+
+/* Redigeringsflate: fast sidemeny og et bredt brett */
+.redigering { background: radial-gradient(ellipse at top right, #19483e, #092e30 58%, #082528); }
+#spill.rediger-layout { display: grid; grid-template-columns: 235px minmax(0, 1fr); min-height: 100vh; padding: 0; }
+.rediger-side { position: sticky; top: 0; align-self: start; display: flex; flex-direction: column; gap: 15px; height: 100vh; overflow-y: auto; padding: 24px 15px 18px; background: #082426; border-right: 1px solid #f1ca7140; }
+.rediger-merke { color: #f1ca71; font: bold 1.45rem Georgia, serif; padding: 0 9px 9px; }
+.rediger-gruppe { display: grid; gap: 2px; padding: 0 0 12px; }
+.rediger-gruppe + .rediger-gruppe { border-top: 1px solid #f1ca7133; padding-top: 12px; }
+.rediger-gruppe p { margin: 0 9px 4px; color: #bed3cb; font-size: .72rem; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; }
+.rediger-side a, .rediger-side button { display: block; padding: 8px 9px; min-height: 40px; background: none; color: #faf7ea; font: inherit; text-align: left; border: 1px solid transparent; border-radius: 5px; text-decoration: none; cursor: pointer; }
+.rediger-side [hidden] { display: none; }
+.rediger-side a:hover, .rediger-side button:hover { background: #ffffff12; }
+.rediger-side [aria-current="page"] { border-color: #f1ca7155; border-left: 3px solid #f1ca71; background: #214b47; color: #ffe5a5; font-weight: 700; }
+.rediger-side .rediger-lagre { margin-top: 5px; border-color: #f1ca7177; color: #ffe5a5; font-weight: 700; }
+.rediger-side .rediger-lagre.har-endringer { background: #f1ca71; color: #082426; }
+.rediger-side .rediger-logg-ut { margin-top: auto; border-top-color: #f1ca7133; }
+.rediger-side :focus-visible { outline: 2px solid #f1ca71; outline-offset: 2px; }
+.redigering .rediger-arbeid { display: block; min-width: 0; margin: 0; padding: 27px clamp(16px, 3vw, 42px); }
+.rediger-topp { flex-wrap: wrap; gap: 6px 16px; }
+.rediger-topp h1 { font: bold 2.35rem Georgia, serif; color: #faf7ea; text-shadow: none; }
+.rediger-brettflate { margin-top: 22px; overflow-x: auto; padding: 3px 3px 10px; }
+.rediger-brettflate #brett { min-width: 570px; height: max(492px, calc(100vh - 150px)) !important; grid-auto-rows: minmax(76px, 1fr); }
+.rediger-brettflate .redigerbar { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 840px) {
+  #spill.rediger-layout { grid-template-columns: 185px minmax(0, 1fr); }
+  .rediger-side { padding-inline: 9px; }
+}
+@media (max-width: 560px) {
+  #spill.rediger-layout { grid-template-columns: minmax(0, 1fr); }
+  .rediger-side { position: static; height: auto; }
+}

@@ -1,4 +1,4 @@
-// Jule-Jeopardy – redigeringsside
+// Jeopardy – redigeringsside
 const $ = (id) => document.getElementById(id);
 const TYPE_IKON = { tekst: "📝", lyd: "🎵", bit: "🖼" };
 const RADER = 5;
@@ -27,6 +27,7 @@ function settStatus(tekst, type = "") {
   const s = $("status");
   s.textContent = tekst;
   s.className = "lagre-status " + type;
+  $("lagre").classList.toggle("har-endringer", ulagret);
 }
 function markerUlagret() {
   ulagret = true;
@@ -42,33 +43,25 @@ function mangler(kat, sp) {
   return false;
 }
 
-// ---------- Snø ----------
-function lagSno() {
-  for (let i = 0; i < 30; i++) {
-    const f = document.createElement("div");
-    f.className = "fnugg";
-    f.textContent = "❄";
-    f.style.left = Math.random() * 100 + "vw";
-    f.style.fontSize = 8 + Math.random() * 12 + "px";
-    f.style.animationDuration = 8 + Math.random() * 10 + "s";
-    f.style.animationDelay = -Math.random() * 15 + "s";
-    $("sno").appendChild(f);
-  }
-}
-
 // ---------- Hent og lagre ----------
 async function hentMeg() {
   try { meg = await (await fetch("/api/meg", { cache: "no-store" })).json(); } catch {}
   if (!meg.bruker && !meg.admin) { location.href = "/logg-inn.html"; return false; }
   if (!meg.bruker) MAL = true;        // bare administrator: rediger standardspørsmålene
   if (!meg.admin) MAL = false;
-  $("tittel").textContent = MAL ? "🛠 Standardspørsmål" : "✏️ Mine spørsmål";
+  $("tittel").textContent = MAL ? "Standardspørsmål" : "Mine spørsmål";
   $("hjelp-tekst").textContent = MAL
     ? "Dette er spørsmålene nye brukere starter med. Brukere som allerede har en konto, beholder sine egne spørsmål."
     : "Dette er dine egne spørsmål. Endringene påvirker ikke andre brukere.";
-  $("vis-brukere").classList.toggle("skjult", !meg.admin);
-  $("til-mal").classList.toggle("skjult", !meg.admin || MAL);
-  $("til-mine").classList.toggle("skjult", !MAL || !meg.bruker);
+  $("admin-meny").classList.toggle("skjult", !meg.admin);
+  $("til-mine").toggleAttribute("hidden", !meg.bruker);
+  if (MAL) {
+    $("til-mine").removeAttribute("aria-current");
+    $("til-mal").setAttribute("aria-current", "page");
+  } else {
+    $("til-mal").removeAttribute("aria-current");
+    $("til-mine").setAttribute("aria-current", "page");
+  }
   $("hent-standard").classList.toggle("skjult", MAL);
   $("til-spillet").href = meg.bruker ? "/?fortsett=1" : "/";
   // KI-knappene vises bare for administratoren, og bare når serveren har en nøkkel.
@@ -609,8 +602,25 @@ $("nb-niva").onchange = $("k-niva").onchange = (e) => {
 };
 $("vis-brukere").onclick = visBrukere;
 $("hent-standard").onclick = hentStandard;
-$("til-mal").onclick = (e) => { if (ulagret && !confirm("Du har endringer som ikke er lagret. Fortsette likevel?")) e.preventDefault(); };
-$("til-mine").onclick = $("til-mal").onclick;
+$("til-mine").onclick = $("til-mal").onclick = (e) => {
+  if (e.currentTarget.hasAttribute("aria-current")) e.preventDefault();
+  else if (ulagret && !confirm("Du har endringer som ikke er lagret. Fortsette likevel?")) e.preventDefault();
+};
+$("rediger-logg-ut").onclick = async () => {
+  if (ulagret && !confirm("Du har endringer som ikke er lagret. Logge ut likevel?")) return;
+  const knapp = $("rediger-logg-ut");
+  knapp.disabled = true;
+  try {
+    const svar = await fetch("/api/logg-ut", { method: "POST" });
+    if (!svar.ok) throw new Error();
+    ulagret = false;
+    try { localStorage.removeItem("jule-jeopardy-v1"); } catch {}
+    location.replace("/");
+  } catch {
+    settStatus("Kunne ikke logge ut. Prøv igjen.", "feil");
+    knapp.disabled = false;
+  }
+};
 $("brukere-lukk").onclick = () => $("brukere-modal").classList.add("skjult");
 $("lagre").onclick = lagre;
 $("ny-kategori").onclick = leggTilKategori;
@@ -665,5 +675,4 @@ if (location.protocol === "file:") {
   $("fil-advarsel").classList.remove("skjult");
   $("lagre").disabled = true;
 }
-lagSno();
 hent();

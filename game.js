@@ -1,4 +1,4 @@
-// Jule-Jeopardy – spillogikk
+// Jeopardy – spillogikk
 const LAGRING = "jule-jeopardy-v1";
 const BIT_KOLONNER = 6;
 const BIT_RADER = 4;

@@ -3,33 +3,44 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Rediger Jule-Jeopardy</title>
+  <title>Rediger Jeopardy</title>
   <link rel="stylesheet" href="/style.css">
 </head>
 <body class="redigering">
-  <div id="sno"></div>
-
-  <div id="spill">
-    <header>
-      <h1 id="tittel">✏️ Mine spørsmål</h1>
-      <div class="knapperad">
-        <span id="status" class="lagre-status"></span>
-        <button id="vis-brukere" class="knapp sekundar liten skjult">👥 Brukere</button>
-        <a href="/rediger.html?mal=1" id="til-mal" class="knapp sekundar liten skjult">🛠 Standardspørsmål</a>
-        <a href="/rediger.html" id="til-mine" class="knapp sekundar liten skjult">✏️ Mine spørsmål</a>
-        <button id="hent-standard" class="knapp sekundar liten skjult">↺ Hent standardspørsmålene</button>
-        <button id="vis-bibliotek" class="knapp sekundar liten">📚 Bibliotek</button>
-        <button id="nytt-brett" class="knapp sekundar liten">🆕 Nytt brett</button>
-        <button id="ny-kategori" class="knapp sekundar liten">+ Kategori</button>
-        <button id="lagre" class="knapp">💾 Lagre</button>
-        <a href="/?fortsett=1" id="til-spillet" class="knapp sekundar">▶ Til spillet</a>
+  <div id="spill" class="rediger-layout">
+    <aside class="rediger-side">
+      <div class="rediger-merke">Jeopardy</div>
+      <nav aria-label="Redigeringsmeny">
+        <div class="rediger-gruppe">
+          <a href="/rediger.html" id="til-mine" aria-current="page">Mine spørsmål</a>
+          <button type="button" id="vis-bibliotek">Bibliotek</button>
+          <button type="button" id="nytt-brett">Nytt brett</button>
+          <a href="/?fortsett=1" id="til-spillet">Til spillet <span aria-hidden="true">→</span></a>
+        </div>
+        <div class="rediger-gruppe" role="group" aria-labelledby="rediger-gruppe-tittel">
+          <p id="rediger-gruppe-tittel">Rediger brett</p>
+          <button type="button" id="ny-kategori">+ Legg til kategori</button>
+          <button type="button" id="hent-standard" class="skjult">Hent standardbrett</button>
+          <button type="button" id="lagre" class="rediger-lagre">Lagre endringer</button>
+        </div>
+        <div id="admin-meny" class="rediger-gruppe skjult" role="group" aria-labelledby="admin-meny-tittel">
+          <p id="admin-meny-tittel">Administrasjon</p>
+          <a href="/rediger.html?mal=1" id="til-mal">Standardspørsmål</a>
+          <button type="button" id="vis-brukere">Brukere</button>
+        </div>
+      </nav>
+      <button type="button" id="rediger-logg-ut" class="rediger-logg-ut">Logg ut</button>
+    </aside>
+    <main class="rediger-arbeid">
+      <header class="rediger-topp">
+        <h1 id="tittel">Mine spørsmål</h1>
+        <span id="status" class="lagre-status" role="status"></span>
+      </header>
+      <p class="hjelp"><b id="hjelp-tekst"></b> Klikk på en kategori eller rute for å endre den. Ruter merket med ⚠️ mangler noe.</p>
+      <p id="fil-advarsel" class="mangler skjult">Redigering virker bare når spillet er startet med <code>start.bat</code>.</p>
+      <div class="rediger-brettflate">
+        <section id="brett" class="rediger-brett" aria-label="Spørsmålsbrett"></section>
       </div>
-    </header>
-    <p class="hjelp"><b id="hjelp-tekst"></b> Klikk på en kategori for å endre navnet. Klikk på en rute for å skrive spørsmål og svar, og for å legge inn musikk eller bilde.
-      Ruter med ⚠️ mangler noe.</p>
-    <p id="fil-advarsel" class="mangler skjult">Redigering virker bare når spillet er startet med <code>start.bat</code>.</p>
-    <main>
-      <section id="brett" class="rediger-brett"></section>
     </main>
   </div>
 

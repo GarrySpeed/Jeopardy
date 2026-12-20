@@ -1,4 +1,4 @@
-// Webserver for Jule-Jeopardy med flere brukere.
+// Webserver for Jeopardy med flere brukere.
 // - Hver bruker har egen konto, egne lag og poeng, og en egen tavle for publikum (/t/<brukernavn>).
 // - Hver bruker har egne spørsmål. Nye brukere får en kopi av standardspørsmålene.
 // - Bare administratoren (med PASSORD) kan endre standardspørsmålene.
@@ -575,7 +575,7 @@ http.createServer((req, res) => {
   filer(req, res, sti);
 }).listen(PORT, HOST, () => {
   const url = `http://localhost:${PORT}`;
-  console.log(`Jule-Jeopardy kjører på ${url} (${Object.keys(brukere).length} brukere)`);
+  console.log(`Jeopardy kjører på ${url} (${Object.keys(brukere).length} brukere)`);
   if (PASSORD && !adminKlar) console.warn("ADVARSEL: ADMIN_BRUKERNAVN må være gyldig og ikke tilhøre en eksisterende konto.");
   if (PAA_RAILWAY && !PASSORD) console.log("ADVARSEL: PASSORD er ikke satt. Ingen kan endre standardspørsmålene.");
   if (PAA_RAILWAY && !process.env.DATA_DIR) console.log("ADVARSEL: DATA_DIR er ikke satt. Kontoer og spill forsvinner ved omstart.");

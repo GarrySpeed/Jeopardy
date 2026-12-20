@@ -1,4 +1,4 @@
-// Jule-Jeopardy – tavle for publikum. Viser brettet og poengene, og oppdateres med en gang.
+// Jeopardy – tavle for publikum. Viser brettet og poengene, og oppdateres med en gang.
 const $ = (id) => document.getElementById(id);
 let forrige = null;      // forrige tilstand, for å se hva som endret seg
 let bildeNokkel = "";    // hvilket bilde som vises nå
@@ -113,7 +113,7 @@ function tegnSporsmal(a) {
 
 function tegn(t) {
   $("spillnavn").textContent = BRUKER ? "– " + BRUKER : "";
-  document.title = "Jule-Jeopardy – " + BRUKER;
+  document.title = "Jeopardy – " + BRUKER;
   $("vente-tekst").textContent = t.finnes === false
     ? "Fant ikke noe spill med brukernavnet «" + BRUKER + "»."
     : "Venter på at " + BRUKER + " starter spillet …";

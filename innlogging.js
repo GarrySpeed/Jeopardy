@@ -42,7 +42,7 @@ felt("konto").onsubmit = async (e) => {
       const data = await svar.json().catch(() => ({}));
       return visFeil(data.feil || "Prøv igjen.");
     }
-    location.replace("/");
+    location.replace("/rediger.html");
   } catch {
     visFeil("Får ikke kontakt med spillet. Prøv igjen.");
   } finally {

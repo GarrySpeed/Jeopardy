@@ -1,4 +1,4 @@
-// Spørsmål og svar for Jule-Jeopardy.
+// Spørsmål og svar for Jeopardy.
 // type: "lyd"  -> spiller av Spotify-låten (spotify = låt-ID), ellers lydfilen i "media"
 // type: "bit"  -> viser bildet bit for bit
 // type: "tekst"-> vanlig spørsmål

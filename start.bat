@@ -1,5 +1,5 @@
 @echo off
 cd /d "%~dp0"
-title Jule-Jeopardy
+title Jeopardy
 node server.js
 pause

@@ -1,4 +1,4 @@
-# 🎄 Jule-Jeopardy
+# 🎄 Jeopardy
 
 Et Jeopardy-spill med juletema. Spillet går i nettleseren.
 
