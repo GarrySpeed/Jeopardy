@@ -56,10 +56,10 @@ Siden ser ut som spillbrettet:
 - **Hver bruker har egne spørsmål.** En ny bruker får en kopi av standardspørsmålene og kan endre dem på **✏️ Rediger**.
   Endringene påvirker ikke andre brukere. Knappen **↺ Hent standardspørsmålene** erstatter brukerens spørsmål med standardspørsmålene.
 - **Opplastede bilder og lydfiler** lagres per bruker. Hver bruker har plass til 100 MB (`KVOTE_MB`).
-- **Administratoren** logger inn via lenken **Administrator** på innloggingssiden med `PASSORD`.
+- **Administratoren** bruker samme innlogging som alle andre, med brukernavnet `admin` og passordet fra `PASSORD`. Sett `ADMIN_BRUKERNAVN` til et ledig brukernavn hvis `admin` allerede er registrert som vanlig bruker.
   Administratoren endrer **standardspørsmålene** som nye brukere starter med. Brukere som allerede har en konto, beholder sine egne spørsmål.
   **👥 Brukere** viser alle kontoene. Der kan administratoren åpne tavlene og slette kontoer.
-- Lokalt (uten `PASSORD`) har alle tilgang til redigeringssiden.
+- Uten `PASSORD` kan vanlige brukere fremdeles redigere sine egne spørsmål, men ingen har administratorrettigheter.
 
 ## Legg spillet ut på Railway
 1. Installer Railway-programmet: `npm install -g @railway/cli`

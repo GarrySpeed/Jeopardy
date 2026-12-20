@@ -11,7 +11,7 @@ let aktivSp = null;     // { k, s, kladd }
 let MAL = new URLSearchParams(location.search).has("mal");
 let meg = { bruker: null, admin: false };
 const malDel = () => (MAL ? "mal=1" : "");
-const tilInnlogging = () => { location.href = "/logg-inn.html" + (MAL ? "?admin=1" : ""); };
+const tilInnlogging = () => { location.href = "/"; };
 
 // ---------- Hjelp ----------
 function esc(t) {
@@ -311,7 +311,7 @@ async function visBrukere() {
   liste.innerHTML = "<p>Henter …</p>";
   try {
     const svar = await fetch("/api/brukere", { cache: "no-store" });
-    if (svar.status === 401) { location.href = "/logg-inn.html?admin=1"; return; }
+    if (svar.status === 401) { tilInnlogging(); return; }
     const data = await svar.json();
     $("brukere-antall").textContent = `${data.brukere.length} av maks ${data.maks} kontoer`;
     if (!data.brukere.length) { liste.innerHTML = "<p>Ingen har laget konto ennå.</p>"; return; }

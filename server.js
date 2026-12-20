@@ -7,6 +7,7 @@
 // Miljøvariabler:
 //   PORT      Porten serveren lytter på (Railway setter denne selv). Standard 8080.
 //   PASSORD   Administratorpassord for å endre standardspørsmålene og se brukerne.
+//   ADMIN_BRUKERNAVN  Reservert brukernavn for administratoren. Standard admin.
 //   DATA_DIR  Mappe for lagrede data (Railway: stien til lagringsdisken, for eksempel /data).
 //   HOST      Adressen serveren lytter på. Standard 127.0.0.1 lokalt og 0.0.0.0 på Railway.
 //   MAKS_BRUKERE  Største antall kontoer. Standard 200.
@@ -37,10 +38,10 @@ const MAKS_BRETT = Number(process.env.MAKS_BRETT) || 50;   // lagrede brett per 
 const OPPLASTET = process.env.DATA_DIR ? path.join(DATA, "opplastet") : path.join(ROT, "media", "opplastet");
 const MAKS_FIL = 50 * 1024 * 1024;
 const OKT_DAGER = 30;
-const ADMIN_KAKE = "jj_admin";
 const BRUKER_KAKE = "jj_okt";
 const ADMIN_TOKEN = PASSORD ? crypto.createHmac("sha256", PASSORD).update("jule-jeopardy-admin").digest("hex") : "";
 const NAVN_REGEL = /^[a-z0-9][a-z0-9-]{1,19}$/;
+const ADMIN_NAVN = (process.env.ADMIN_BRUKERNAVN || "admin").trim().toLowerCase();
 
 const TYPER = {
   ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
@@ -50,7 +51,7 @@ const TYPER = {
   ".mp3": "audio/mpeg", ".m4a": "audio/mp4", ".wav": "audio/wav", ".ogg": "audio/ogg"
 };
 // Filer alle kan hente, filer som krever innlogget bruker, og filer bare for administrator.
-const OFFENTLIGE = new Set(["start.html", "tavle.html", "tavle.js", "logg-inn.html", "style.css"]);
+const OFFENTLIGE = new Set(["start.html", "tavle.html", "tavle.js", "innlogging.js", "innlogging.css", "style.css"]);
 const FOR_BRUKERE = new Set(["index.html", "game.js"]);
 const FOR_ALLE_INNLOGGEDE = new Set(["rediger.html", "rediger.js", "questions.js"]);
 
@@ -93,15 +94,21 @@ function mappeStorrelse(mappe) {
 }
 
 // Brukere og økter holdes i minnet og skrives til disken ved endring.
-let brukere = lesJsonFil(BRUKERE, {});
-let okter = lesJsonFil(OKTER, {});
+const brukere = Object.assign(Object.create(null), lesJsonFil(BRUKERE, {}));
+const okter = Object.assign(Object.create(null), lesJsonFil(OKTER, {}));
+const adminKlar = !!PASSORD && NAVN_REGEL.test(ADMIN_NAVN) && !brukere[ADMIN_NAVN];
+function finnesKonto(navn) { return !!brukere[navn] || (adminKlar && navn === ADMIN_NAVN); }
+function gyldigOkt(o) {
+  if (!o || o.utloper <= Date.now()) return false;
+  if (o.admin) return adminKlar && o.bruker === ADMIN_NAVN && likeTekster(o.admin, ADMIN_TOKEN);
+  return !!brukere[o.bruker];
+}
 function lagreBrukere() { skrivJsonFil(BRUKERE, brukere); }
 function lagreOkter() { skrivJsonFil(OKTER, okter); }
 function ryddOkter() {
-  const naa = Date.now();
   let endret = false;
   for (const [t, o] of Object.entries(okter)) {
-    if (o.utloper < naa || !brukere[o.bruker]) { delete okter[t]; endret = true; }
+    if (!gyldigOkt(o)) { delete okter[t]; endret = true; }
   }
   if (endret) lagreOkter();
 }
@@ -162,12 +169,11 @@ function ipFra(req) {
 function innloggetBruker(req) {
   const t = lesKaker(req)[BRUKER_KAKE];
   const o = t && okter[t];
-  if (!o || o.utloper < Date.now() || !brukere[o.bruker]) return null;
+  if (!gyldigOkt(o)) return null;
   return o.bruker;
 }
 function erAdmin(req) {
-  if (!PASSORD) return !PAA_RAILWAY;   // lokalt uten passord er redigering åpen
-  return likeTekster(lesKaker(req)[ADMIN_KAKE] || "", ADMIN_TOKEN);
+  return adminKlar && innloggetBruker(req) === ADMIN_NAVN;
 }
 
 // Enkel grense mot for mange forsøk fra samme adresse.
@@ -206,7 +212,7 @@ function gyldigSpill(d) {
 
 // ---------- Tavle for publikum (uten svar) ----------
 function lagTavle(bruker) {
-  const finnesBruker = !!brukere[bruker];
+  const finnesBruker = finnesKonto(bruker);
   const innhold = lesJsonFil(finnesBruker ? innholdFil(bruker) : INNHOLD, { kategorier: [] });
   const kategorier = innhold.kategorier.map((k) => ({
     navn: k.navn, undertittel: k.undertittel || "", type: k.type || "tekst",
@@ -268,7 +274,7 @@ async function api(req, res, sti) {
       if (forMangeForsok("konto:" + ipFra(req), 5, 60)) {
         return svarJson(res, 429, { feil: "For mange nye kontoer fra denne adressen. Prøv igjen senere." });
       }
-      if (brukere[navn]) return svarJson(res, 409, { feil: "Brukernavnet er tatt. Velg et annet." });
+      if (navn === ADMIN_NAVN || brukere[navn]) return svarJson(res, 409, { feil: "Brukernavnet er tatt. Velg et annet." });
       if (Object.keys(brukere).length >= MAKS_BRUKERE) {
         return svarJson(res, 403, { feil: "Det er ikke plass til flere kontoer." });
       }
@@ -282,7 +288,10 @@ async function api(req, res, sti) {
       if (forMangeForsok("inn:" + ipFra(req), 20, 15)) {
         return svarJson(res, 429, { feil: "For mange forsøk. Vent litt og prøv igjen." });
       }
-      if (!brukere[navn] || !riktigPassord(passord || "", brukere[navn])) {
+      if (adminKlar && navn === ADMIN_NAVN && typeof passord === "string" && likeTekster(passord, PASSORD)) {
+        return loggInn(req, res, navn, true);
+      }
+      if (!brukere[navn] || typeof passord !== "string" || !riktigPassord(passord, brukere[navn])) {
         await vent(800);
         return nekt("Feil brukernavn eller passord.");
       }
@@ -291,22 +300,14 @@ async function api(req, res, sti) {
     if (sti === "/api/logg-ut" && req.method === "POST") {
       const t = lesKaker(req)[BRUKER_KAKE];
       if (t && okter[t]) { delete okter[t]; lagreOkter(); }
-      return svarJson(res, 200, { ok: true }, { "Set-Cookie": [kake(req, BRUKER_KAKE, "", 0), kake(req, ADMIN_KAKE, "", 0)] });
-    }
-    if (sti === "/api/admin-inn" && req.method === "POST") {
-      const { passord } = await lesJsonKropp(req, 10000);
-      if (forMangeForsok("admin:" + ipFra(req), 10, 15)) {
-        return svarJson(res, 429, { feil: "For mange forsøk. Vent litt og prøv igjen." });
-      }
-      if (!PASSORD || !likeTekster(passord || "", PASSORD)) { await vent(1000); return nekt("Feil passord."); }
-      return svarJson(res, 200, { ok: true }, { "Set-Cookie": kake(req, ADMIN_KAKE, ADMIN_TOKEN, OKT_DAGER * 86400) });
+      return svarJson(res, 200, { ok: true }, { "Set-Cookie": [kake(req, BRUKER_KAKE, "", 0), kake(req, "jj_admin", "", 0)] });
     }
     if (sti === "/api/tavle" && req.method === "GET") {
       return svarJson(res, 200, lagTavle(String(url.searchParams.get("bruker") || "").toLowerCase()));
     }
     if (sti === "/api/hendelser" && req.method === "GET") {
       const navn = String(url.searchParams.get("bruker") || "").toLowerCase();
-      if (!brukere[navn]) return svarJson(res, 404, { feil: "Fant ikke spillet." });
+      if (!finnesKonto(navn)) return svarJson(res, 404, { feil: "Fant ikke spillet." });
       res.writeHead(200, {
         "Content-Type": "text/event-stream; charset=utf-8", "Cache-Control": "no-cache, no-transform",
         Connection: "keep-alive", "X-Accel-Buffering": "no"
@@ -509,9 +510,9 @@ async function api(req, res, sti) {
   }
 }
 
-function loggInn(req, res, navn) {
+function loggInn(req, res, navn, admin = false) {
   const token = crypto.randomBytes(32).toString("hex");
-  okter[token] = { bruker: navn, utloper: Date.now() + OKT_DAGER * 86400000 };
+  okter[token] = { bruker: navn, utloper: Date.now() + OKT_DAGER * 86400000, ...(admin ? { admin: ADMIN_TOKEN } : {}) };
   lagreOkter();
   return svarJson(res, 200, { ok: true, bruker: navn }, { "Set-Cookie": kake(req, BRUKER_KAKE, token, OKT_DAGER * 86400) });
 }
@@ -536,6 +537,10 @@ function filer(req, res, sti) {
 
   // Tavle for en bruker: /t/<brukernavn>
   if (/^t\/[^/]+\/?$/.test(navn)) return sendFil(res, path.join(ROT, "tavle.html"));
+  if (navn === "logg-inn.html") {
+    const sok = new URL(req.url, "http://localhost").searchParams;
+    return videresend(res, !bruker && sok.has("ny") ? "/?ny=1" : "/");
+  }
   if (navn === "") return sendFil(res, path.join(ROT, bruker ? "index.html" : "start.html"));
 
   if (navn.startsWith("media/opplastet/")) {
@@ -571,6 +576,7 @@ http.createServer((req, res) => {
 }).listen(PORT, HOST, () => {
   const url = `http://localhost:${PORT}`;
   console.log(`Jule-Jeopardy kjører på ${url} (${Object.keys(brukere).length} brukere)`);
+  if (PASSORD && !adminKlar) console.warn("ADVARSEL: ADMIN_BRUKERNAVN må være gyldig og ikke tilhøre en eksisterende konto.");
   if (PAA_RAILWAY && !PASSORD) console.log("ADVARSEL: PASSORD er ikke satt. Ingen kan endre standardspørsmålene.");
   if (PAA_RAILWAY && !process.env.DATA_DIR) console.log("ADVARSEL: DATA_DIR er ikke satt. Kontoer og spill forsvinner ved omstart.");
   if (!PAA_RAILWAY) {

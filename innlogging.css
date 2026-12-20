@@ -1,0 +1,19 @@
+:root{color-scheme:light;--gronn:#092e30;--lys:#faf7ea;--gull:#f1ca71;--rod:#962a3d}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:32px 20px;background:var(--gronn);color:var(--gronn);font:1rem/1.5 'Segoe UI',system-ui,sans-serif}
+main{width:min(100%,420px)}
+h1{margin:0 0 23px;color:var(--gull);text-align:center;font:700 clamp(2.1rem,6vw,3.1rem)/1.1 Georgia,serif;letter-spacing:-.04em}
+.kort{background:var(--lys);padding:26px 28px 28px;border-radius:6px;border-top:4px solid var(--gull);box-shadow:7px 7px 0 #f1ca7133}
+.valg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;margin:0 0 20px;border:1px solid #a7aca0;border-radius:5px}
+button,input{font:inherit;border-radius:4px;min-height:44px}
+button{cursor:pointer;font-weight:700}
+button:disabled{cursor:wait;opacity:.72}
+.valg button{color:var(--gronn);background:transparent;border:0;padding:6px}
+.valg button[aria-pressed='true']{color:var(--lys);background:var(--gronn)}
+label{display:block;font-weight:700;margin:12px 0 4px}
+input{display:block;width:100%;padding:8px 10px;border:1px solid #747e74;color:inherit;background:#fff}
+#send{width:100%;margin-top:20px;background:var(--rod);color:#fff;border:0}
+#send:hover:not(:disabled){background:#762031}
+#feil{color:var(--rod);font-weight:600;margin:12px 0 0}
+:focus-visible{outline:3px solid #ad6818;outline-offset:3px}
+[hidden]{display:none!important}
