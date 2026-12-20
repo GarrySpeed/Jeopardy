@@ -152,7 +152,7 @@ function tegn() {
         : kat.type === "bit" ? (sp.fil ? "🖼 Bilde" : "") : "";
       r.className = "rute redigerbar" + (mangler(kat, sp) ? " ufullstendig" : "");
       r.innerHTML = `
-        <div class="r-poeng">${sp.poeng}</div>
+        <div class="r-poeng">${esc(sp.poeng)}</div>
         <div class="r-svar">${esc(sp.svar) || "<i>Ikke noe svar</i>"}</div>
         <div class="r-ikon">${mangler(kat, sp) ? "⚠️ " : ""}${ikon}</div>`;
       r.onclick = () => aapneSporsmal(k, s);
@@ -493,8 +493,8 @@ async function lagreForst() {
 async function visBibliotek() {
   $("bibliotek-modal").classList.remove("skjult");
   $("bib-hjelp").textContent = MAL
-    ? "Dette er biblioteket for standardspørsmålene. Lagre standardbrettet du har nå, eller hent et brett fra biblioteket som nye standardspørsmål."
-    : "Lagre brettet du har nå, så kan du hente det fram igjen senere. Når du henter et brett, erstatter det brettet du har nå.";
+    ? "Du ser brett fra alle brukere. Når du henter et brett her, blir kopien nye standardspørsmål."
+    : "Brett du lagrer her, kan hentes av alle brukere. Når du henter et brett, erstatter en kopi brettet du har nå.";
   settBibStatus("");
   await tegnBibliotek();
   $("bib-navn").focus();
@@ -505,26 +505,28 @@ async function tegnBibliotek() {
   liste.innerHTML = "<p>Henter …</p>";
   try {
     const data = await bibKall("");
-    $("bib-antall").textContent = `${data.brett.length} av maks ${data.maks} brett`;
+    $("bib-antall").textContent = `${data.brett.length} brett i fellesbiblioteket · ${data.egne} av ${data.maks} egne`;
     if (!data.brett.length) { liste.innerHTML = "<p class='hjelp'>Biblioteket er tomt. Lagre brettet du har nå.</p>"; return; }
     liste.innerHTML = "";
     for (const b of data.brett) {
       const rad = document.createElement("div");
       rad.className = "bib-rad";
       const kat = b.kategorier.map((k) => `${TYPE_MERKE[k.type] || ""} ${esc(k.navn)}`).join(" · ");
-      rad.innerHTML = `<div class="bib-info"><b>${esc(b.navn)}</b>
+      rad.innerHTML = `<div class="bib-info"><b>${esc(b.navn)} – ${esc(b.opprettetAv)}</b>
           <span>${new Date(b.lagret).toLocaleString("no-NO", { dateStyle: "medium", timeStyle: "short" })}</span>
           <small>${kat}</small></div>
         <div class="bib-knapper">
           <button class="knapp gronn liten" data-g="hent">📂 Hent</button>
-          <button class="knapp sekundar liten" data-g="erstatt" title="Lagre brettet du har nå over dette">💾 Oppdater</button>
+          ${b.kanEndre ? `<button class="knapp sekundar liten" data-g="erstatt" title="Lagre brettet du har nå over dette">💾 Oppdater</button>
           <button class="knapp sekundar liten" data-g="navn">✏️ Nytt navn</button>
-          <button class="knapp liten" data-g="slett">🗑</button>
+          <button class="knapp liten" data-g="slett" aria-label="Slett brett">🗑</button>` : ""}
         </div>`;
       rad.querySelector('[data-g="hent"]').onclick = () => hentBrett(b);
-      rad.querySelector('[data-g="erstatt"]').onclick = () => oppdaterBrett(b);
-      rad.querySelector('[data-g="navn"]').onclick = () => nyttNavn(b);
-      rad.querySelector('[data-g="slett"]').onclick = () => slettBrett(b);
+      if (b.kanEndre) {
+        rad.querySelector('[data-g="erstatt"]').onclick = () => oppdaterBrett(b);
+        rad.querySelector('[data-g="navn"]').onclick = () => nyttNavn(b);
+        rad.querySelector('[data-g="slett"]').onclick = () => slettBrett(b);
+      }
       liste.appendChild(rad);
     }
   } catch (e) {
@@ -544,13 +546,17 @@ async function lagreIBibliotek() {
   } catch (e) { settBibStatus(e.message, "feil"); }
 }
 
+function bibSti(b, handling = "") {
+  return "/" + encodeURIComponent(b.id) + handling + "?eier=" + encodeURIComponent(b.eier);
+}
+
 async function hentBrett(b) {
   const tekst = ulagret
     ? `Hente «${b.navn}»? Brettet du har nå, har endringer som ikke er lagret. De blir borte.`
     : `Hente «${b.navn}»? Det erstatter brettet du har nå. Lagre det i biblioteket først hvis du vil ha det.`;
   if (!confirm(tekst)) return;
   try {
-    await bibKall("/" + b.id + "/hent", { method: "POST" });
+    await bibKall(bibSti(b, "/hent"), { method: "POST" });
     ulagret = false;
     $("bibliotek-modal").classList.add("skjult");
     await hent();
@@ -562,7 +568,7 @@ async function oppdaterBrett(b) {
   if (!confirm(`Lagre brettet du har nå over «${b.navn}»? Det gamle innholdet i «${b.navn}» blir borte.`)) return;
   try {
     if (!(await lagreForst())) return settBibStatus("Kunne ikke lagre endringene først.", "feil");
-    await bibKall("/" + b.id, { method: "PUT", body: JSON.stringify({ navn: b.navn, erstatt: true }) });
+    await bibKall(bibSti(b), { method: "PUT", body: JSON.stringify({ navn: b.navn, erstatt: true }) });
     settBibStatus("✔ «" + b.navn + "» er oppdatert", "ok");
     tegnBibliotek();
   } catch (e) { settBibStatus(e.message, "feil"); }
@@ -572,7 +578,7 @@ async function nyttNavn(b) {
   const navn = (prompt("Nytt navn på brettet:", b.navn) || "").trim();
   if (!navn || navn === b.navn) return;
   try {
-    await bibKall("/" + b.id, { method: "PUT", body: JSON.stringify({ navn }) });
+    await bibKall(bibSti(b), { method: "PUT", body: JSON.stringify({ navn }) });
     tegnBibliotek();
   } catch (e) { settBibStatus(e.message, "feil"); }
 }
@@ -580,7 +586,7 @@ async function nyttNavn(b) {
 async function slettBrett(b) {
   if (!confirm(`Slette «${b.navn}» fra biblioteket? Du kan ikke angre.`)) return;
   try {
-    await bibKall("/" + b.id, { method: "DELETE" });
+    await bibKall(bibSti(b), { method: "DELETE" });
     tegnBibliotek();
   } catch (e) { settBibStatus(e.message, "feil"); }
 }

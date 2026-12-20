@@ -83,18 +83,19 @@ function visSkjerm(id) {
   ["oppsett", "spill"].forEach((s) => $(s).classList.toggle("skjult", s !== id));
 }
 
-function leggTilLagFelt(navn = "") {
+function leggTilLagFelt() {
   const boks = $("lag-inndata");
   const inp = document.createElement("input");
-  inp.placeholder = "Lag " + (boks.children.length + 1);
-  inp.value = navn;
+  inp.placeholder = "Lagnavn";
+  inp.setAttribute("aria-label", "Lagnavn for lag " + (boks.children.length + 1));
   boks.appendChild(inp);
 }
 
 function visOppsett() {
   visSkjerm("oppsett");
   $("lag-inndata").innerHTML = "";
-  ["Nissene", "Reinsdyrene", "Alvene"].forEach((n) => leggTilLagFelt(n));
+  for (let i = 0; i < 3; i++) leggTilLagFelt();
+
   const lagret = lagretSpill;
   $("fortsett").classList.toggle("skjult", !(lagret && lagret.lag && lagret.lag.length));
   $("fil-advarsel").classList.toggle("skjult", location.protocol !== "file:");
@@ -102,8 +103,8 @@ function visOppsett() {
 
 function startSpill() {
   const felt = [...$("lag-inndata").querySelectorAll("input")];
-  const lag = felt.map((f, i) => ({ navn: f.value.trim() || "Lag " + (i + 1), poeng: 0 }));
-  if (!lag.length) return alert("Legg til minst ett lag.");
+  const lag = felt.map((f) => f.value.trim()).filter(Boolean).map((navn) => ({ navn, poeng: 0 }));
+  if (!lag.length) return alert("Skriv inn navn på minst ett lag.");
   tilstand = { lag, brukt: [], aktiv: null };
   lagre();
   visSpill();
@@ -122,7 +123,7 @@ function tegnBrett() {
   KATEGORIER.forEach((kat) => {
     const d = document.createElement("div");
     d.className = "kat-topp";
-    d.innerHTML = `${kat.navn}${kat.undertittel ? `<small>${kat.undertittel}</small>` : ""}`;
+    d.innerHTML = `${esc(kat.navn)}${kat.undertittel ? `<small>${esc(kat.undertittel)}</small>` : ""}`;
     brett.appendChild(d);
   });
   brett.style.gridTemplateColumns = `repeat(${KATEGORIER.length}, 1fr)`;
@@ -205,7 +206,7 @@ async function lagLyd(k, s) {
   media.innerHTML = `
     <div class="lyd-boks">
       <button class="spill-knapp" id="spill-knapp">▶</button>
-      <audio id="lyd" controls src="${src}"></audio>
+      <audio id="lyd" controls src="${esc(src)}"></audio>
     </div>`;
   const lyd = $("lyd");
   const knapp = $("spill-knapp");
@@ -263,7 +264,7 @@ async function lagBit(k, s) {
   const src = sp.fil;
   media.innerHTML = `
     <div class="bit-ramme">
-      <img id="bit-bilde" src="${src}" alt="">
+      <img id="bit-bilde" src="${esc(src)}" alt="">
       <div class="bit-rutenett" id="bit-rutenett"
         style="grid-template-columns:repeat(${BIT_KOLONNER},1fr);grid-template-rows:repeat(${BIT_RADER},1fr)"></div>
     </div>

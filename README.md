@@ -104,5 +104,6 @@ Innholdet du har lagret på Railway (på lagringsdisken), blir ikke overskrevet.
 - **📚 Bibliotek** på redigeringssiden lagrer brettet du har nå, med et navn. Senere kan du hente det fram igjen.
 - Når du henter et brett, erstatter det brettet du har nå. Lagre det i biblioteket først hvis du vil beholde det.
 - **💾 Oppdater** lagrer brettet du har nå over et brett i biblioteket. **✏️ Nytt navn** og **🗑** endrer navnet og sletter.
-- Hver bruker har sitt eget bibliotek. Administratoren har et eget bibliotek for standardspørsmålene.
-- Når en konto blir slettet, blir biblioteket til kontoen også slettet.
+- Alle innloggede brukere kan se og hente brett fra fellesbiblioteket. Brukernavnet til den som lagret brettet, står etter brettnavnet. Eldre standardbrett uten registrert brukernavn vises med «Administrator».
+- Å hente et brett kopierer spørsmålene til den aktive redigeringen. Endringer påvirker ikke originalen. Bare eieren kan oppdatere, gi nytt navn til eller slette originalen. Administratoren kan også lagre og administrere standardbrett i standardvisningen.
+- Når en konto blir slettet, forsvinner brettene den eier fra fellesbiblioteket. Kopier av spørsmålene som andre har hentet, blir værende, men medier fra den slettede kontoen kan forsvinne.

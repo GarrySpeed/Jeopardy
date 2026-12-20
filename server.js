@@ -379,60 +379,77 @@ async function api(req, res, sti) {
       }
     }
     if (sti === "/api/bibliotek" || sti.startsWith("/api/bibliotek/")) {
-      // Bibliotek med lagrede brett. Administratoren har et eget bibliotek for standardspørsmålene.
+      // Alle innloggede kan lese biblioteket. Endringer er forbeholdt eieren.
       const tilMal = mal || !bruker;
       if (tilMal ? !admin : !bruker) return nekt("Du må logge inn.");
-      const eier = tilMal ? "_standard" : bruker;
-      const mappe = path.join(BIBLIOTEK, eier);
-      const innFil = tilMal ? INNHOLD : innholdFil(bruker);
+      const egenEier = tilMal ? "_standard" : bruker;
+      const mappe = path.join(BIBLIOTEK, egenEier);
       const deler = sti.slice("/api/bibliotek".length).split("/").filter(Boolean);
-      const id = deler[0];
-      if (id && !/^[a-f0-9]{12}$/.test(id)) return svarJson(res, 400, { feil: "Ugyldig brett." });
-      const brettFil = id ? path.join(mappe, id + ".json") : null;
+      const [id, handling] = deler;
+      const eier = url.searchParams.get("eier") ?? egenEier;
+      if (deler.length > 2 || (handling && handling !== "hent") ||
+          (id && (!/^[a-f0-9]{12}$/.test(id) || (eier !== "_standard" && !NAVN_REGEL.test(eier))))) {
+        return svarJson(res, 400, { feil: "Ugyldig brett." });
+      }
+      const brettFil = id ? path.join(BIBLIOTEK, eier, id + ".json") : null;
       const navnFra = (v) => String(v || "").trim().slice(0, 80);
+      const innholdsfil = () => tilMal ? INNHOLD : innholdFil(bruker);
+      const kanEndre = (navn) => navn === egenEier;
+      const filerFor = (navn) => {
+        const dir = path.join(BIBLIOTEK, navn);
+        return fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => /^[a-f0-9]{12}\.json$/.test(f)) : [];
+      };
 
       if (!id && req.method === "GET") {
-        const liste = fs.existsSync(mappe) ? fs.readdirSync(mappe).filter((f) => /^[a-f0-9]{12}\.json$/.test(f)) : [];
-        const brett = liste.map((f) => {
-          const b = lesJsonFil(path.join(mappe, f), null);
-          if (!b) return null;
-          return {
-            id: f.slice(0, 12), navn: b.navn, lagret: b.lagret,
-            kategorier: (b.innhold?.kategorier || []).map((k) => ({ navn: k.navn, type: k.type || "tekst" }))
-          };
-        }).filter(Boolean).sort((a, b) => String(b.lagret).localeCompare(String(a.lagret)));
-        return svarJson(res, 200, { brett, maks: MAKS_BRETT });
+        const eiere = fs.existsSync(BIBLIOTEK) ? fs.readdirSync(BIBLIOTEK, { withFileTypes: true })
+          .filter((d) => d.isDirectory() && (d.name === "_standard" || NAVN_REGEL.test(d.name))) : [];
+        const brett = eiere.flatMap(({ name }) => filerFor(name).flatMap((f) => {
+          const b = lesJsonFil(path.join(BIBLIOTEK, name, f), null);
+          if (!gyldigInnhold(b?.innhold)) return [];
+          return [{
+            id: f.slice(0, 12), navn: b.navn, lagret: b.lagret, eier: name,
+            opprettetAv: name === "_standard" ? b.opprettetAv || "Administrator" : name,
+            kanEndre: kanEndre(name),
+            kategorier: b.innhold.kategorier.map((k) => ({ navn: k.navn, type: k.type || "tekst" }))
+          }];
+        })).sort((a, b) => String(b.lagret).localeCompare(String(a.lagret)));
+        return svarJson(res, 200, { brett, egne: filerFor(egenEier).length, maks: MAKS_BRETT });
       }
       if (!id && req.method === "POST") {
         const data = await lesJsonKropp(req, 10000);
         const navn = navnFra(data?.navn);
         if (!navn) return svarJson(res, 400, { feil: "Gi brettet et navn." });
-        const innhold = lesJsonFil(innFil, null);
+        const innhold = lesJsonFil(innholdsfil(), null);
         if (!gyldigInnhold(innhold)) return svarJson(res, 400, { feil: "Det er ikke noe brett å lagre ennå." });
         fs.mkdirSync(mappe, { recursive: true });
-        const antall = fs.readdirSync(mappe).filter((f) => f.endsWith(".json")).length;
+        const antall = filerFor(egenEier).length;
         if (antall >= MAKS_BRETT) return svarJson(res, 400, { feil: `Biblioteket er fullt (${MAKS_BRETT} brett). Slett et brett først.` });
         const nyId = crypto.randomBytes(6).toString("hex");
-        skrivJsonFil(path.join(mappe, nyId + ".json"), { navn, lagret: new Date().toISOString(), innhold });
+        skrivJsonFil(path.join(mappe, nyId + ".json"), { navn, lagret: new Date().toISOString(), opprettetAv: bruker || "Administrator", innhold });
         return svarJson(res, 200, { ok: true, id: nyId });
       }
+      if (id && (req.method === "PUT" || req.method === "DELETE") && !kanEndre(eier)) {
+        return svarJson(res, 403, { feil: "Bare eieren kan endre eller slette brettet." });
+      }
       if (id && !fs.existsSync(brettFil)) return svarJson(res, 404, { feil: "Fant ikke brettet." });
-      if (id && deler[1] === "hent" && req.method === "POST") {
+      if (id && handling === "hent" && req.method === "POST") {
         const b = lesJsonFil(brettFil, null);
         if (!gyldigInnhold(b?.innhold)) return svarJson(res, 400, { feil: "Brettet er ødelagt." });
+        const innFil = innholdsfil();
         if (fs.existsSync(innFil)) fs.copyFileSync(innFil, innFil + ".bak");
         skrivJsonFil(innFil, b.innhold);
         if (!tilMal) sendTil(bruker);
         return svarJson(res, 200, { ok: true });
       }
-      if (id && !deler[1] && req.method === "PUT") {
+      if (id && !handling && req.method === "PUT") {
         const data = await lesJsonKropp(req, 10000);
         const navn = navnFra(data?.navn);
         if (!navn) return svarJson(res, 400, { feil: "Gi brettet et navn." });
         const b = lesJsonFil(brettFil, null);
+        if (!gyldigInnhold(b?.innhold)) return svarJson(res, 400, { feil: "Brettet er ødelagt." });
         // Med «erstatt» lagres brettet du har nå over det gamle.
         if (data?.erstatt) {
-          const innhold = lesJsonFil(innFil, null);
+          const innhold = lesJsonFil(innholdsfil(), null);
           if (!gyldigInnhold(innhold)) return svarJson(res, 400, { feil: "Det er ikke noe brett å lagre ennå." });
           b.innhold = innhold;
           b.lagret = new Date().toISOString();
@@ -441,7 +458,7 @@ async function api(req, res, sti) {
         skrivJsonFil(brettFil, b);
         return svarJson(res, 200, { ok: true });
       }
-      if (id && !deler[1] && req.method === "DELETE") {
+      if (id && !handling && req.method === "DELETE") {
         fs.rmSync(brettFil, { force: true });
         return svarJson(res, 200, { ok: true });
       }
