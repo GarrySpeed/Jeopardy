@@ -99,7 +99,7 @@ Innholdet du har lagret på Railway (på lagringsdisken), blir ikke overskrevet.
 - Administratoren kan lage nye spørsmål til en hel kategori eller velge **Generer nytt spørsmål** i én rute. Den nye ruten beholder poengverdien og blir først tatt i bruk i brettet når du velger **Ferdig**. Velg **Lagre endringer** for å lagre brettet.
 - **Forny alle spørsmål** i venstremenyen lager nye spørsmål i de eksisterende kategoriene. Klikk på en kategori og velg **Forny alle spørsmål i kategorien** for bare å endre den. Begge bruker det valgte vanskelighetsnivået og beholder poengverdiene. Velg **Lagre endringer** for å ta i bruk de nye spørsmålene.
 - **Vanskelighetsgrad:** Velg Lett, Middels, Vanskelig eller Ekspert. Valget blir husket til neste gang.
-- KI lager tekstspørsmål fra utdrag hentet fra Wikipedia. Serveren sjekker at KI-ens sitat finnes i utdraget og at fasiten står i sitatet. Kilden kan åpnes i spørsmålsredigeringen. Dette er ikke en garanti for at Wikipedia har rett eller at sitatet svarer entydig på spørsmålet. Hvis utdragene ikke gir grunnlag for alle rutene, beholdes de gamle spørsmålene. Bruk et konkret kategorinavn og en kort emneavgrensning for bedre treff. Oppslaget krever ingen ny API-nøkkel. Eksisterende spørsmål sjekkes ikke automatisk.
+- Nye KI-genererte tekstspørsmål lages uten kildeoppslag eller automatisk faktasjekk. Se over fasiten før du tar spørsmålene i bruk. Eventuelle kildelenker på tidligere lagrede spørsmål kan fortsatt åpnes i spørsmålsredigeringen.
 
 ## Bibliotek
 
