@@ -149,14 +149,22 @@ function tegn() {
   for (let s = 0; s < RADER; s++) {
     data.kategorier.forEach((kat, k) => {
       const sp = kat.sporsmal[s] || (kat.sporsmal[s] = nyttSporsmal((s + 1) * 100));
-      const r = document.createElement("div");
+      const r = document.createElement("button");
+      r.type = "button";
       const ikon = kat.type === "lyd" ? (sp.spotify ? "🎵 Spotify" : sp.fil ? "🎵 Lydfil" : "")
         : kat.type === "bit" ? (sp.fil ? "🖼 Bilde" : "") : "";
-      r.className = "rute redigerbar" + (mangler(kat, sp) ? " ufullstendig" : "");
+      const ufullstendig = mangler(kat, sp);
+      const tekst = sp.tekst || "Ikke noe spørsmål";
+      const svar = sp.svar || "Ikke noe svar";
+      r.className = "rute redigerbar" + (ufullstendig ? " ufullstendig" : "");
+      r.title = `Spørsmål: ${tekst}\nSvar: ${svar}`;
       r.innerHTML = `
-        <div class="r-poeng">${esc(sp.poeng)}</div>
-        <div class="r-svar">${esc(sp.svar) || "<i>Ikke noe svar</i>"}</div>
-        <div class="r-ikon">${mangler(kat, sp) ? "⚠️ " : ""}${ikon}</div>`;
+        <span class="r-topp">
+          <span class="r-ikon">${ufullstendig ? "⚠️ " : ""}${ikon}</span>
+          <span class="r-poeng">${esc(sp.poeng)}</span>
+        </span>
+        <span class="r-sporsmal">${esc(tekst)}</span>
+        <span class="r-svar">Svar: ${esc(svar)}</span>`;
       r.onclick = () => aapneSporsmal(k, s);
       brett.appendChild(r);
     });
