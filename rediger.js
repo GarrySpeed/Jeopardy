@@ -227,6 +227,7 @@ function aapneSporsmal(k, s) {
   $("s-poeng").value = sp.poeng;
   $("s-tekst").value = sp.tekst || "";
   $("s-svar").value = sp.svar || "";
+  visKilde();
   $("s-spotify").value = sp.spotify ? "https://open.spotify.com/track/" + sp.spotify : "";
   $("s-spotify").classList.remove("feil");
   $("s-start").value = sp.start || "";
@@ -246,6 +247,19 @@ function aapneSporsmal(k, s) {
   $("s-ki").classList.toggle("skjult", !meg.ki);
   $("s-ki-status").classList.add("skjult");
   $("s-tekst").focus();
+}
+
+function visKilde() {
+  const sp = aktivSp?.kladd;
+  let url;
+  if (sp?.kilde && $("s-tekst").value.trim() === sp.tekst && $("s-svar").value.trim() === sp.svar) {
+    try { url = new URL(sp.kilde); } catch {}
+  }
+  const gyldig = url?.protocol === "https:" && !url.username && !url.password;
+  const lenke = $("s-kilde");
+  if (gyldig) lenke.href = url.href;
+  else lenke.removeAttribute("href");
+  $("s-kilde-felt").classList.toggle("skjult", !gyldig);
 }
 
 function visMedia() {
@@ -294,8 +308,10 @@ function lukkSporsmal(lagreEndring) {
       return alert("Spotify-lenken er ikke gyldig. Bruk Del → Kopier lenke til sang i Spotify.");
     }
     sp.poeng = Math.max(0, Number($("s-poeng").value) || 0);
-    sp.tekst = $("s-tekst").value.trim();
-    sp.svar = $("s-svar").value.trim();
+    const tekst = $("s-tekst").value.trim(), svar = $("s-svar").value.trim();
+    if (tekst !== sp.tekst || svar !== sp.svar) delete sp.kilde;
+    sp.tekst = tekst;
+    sp.svar = svar;
     sp.spotify = id;
     sp.start = Math.max(0, Number($("s-start").value) || 0);
     if (!sp.spotify) delete sp.spotify;
@@ -512,6 +528,7 @@ async function kiForSporsmal() {
     aapen.kladd = sp;
     $("s-tekst").value = sp.tekst;
     $("s-svar").value = sp.svar;
+    visKilde();
     $("s-spotify").value = "";
     $("s-spotify").classList.remove("feil");
     $("s-start").value = sp.start || "";
@@ -700,6 +717,7 @@ $("k-avbryt").onclick = () => lukkKategori(false);
 $("k-venstre").onclick = () => flyttKategori(-1);
 $("k-hoyre").onclick = () => flyttKategori(1);
 $("k-slett").onclick = slettKategori;
+$("s-tekst").oninput = $("s-svar").oninput = visKilde;
 $("s-ki").onclick = kiForSporsmal;
 $("s-ferdig").onclick = () => lukkSporsmal(true);
 $("s-avbryt").onclick = () => lukkSporsmal(false);

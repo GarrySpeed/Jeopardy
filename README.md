@@ -98,7 +98,7 @@ Innholdet du har lagret på Railway (på lagringsdisken), blir ikke overskrevet.
 - Under hver kategori i **Nytt brett** kan du legge inn en valgfri **Beskrivelse til KI**, for eksempel «Bare norske filmer fra 1990-tallet». Beskrivelsen lagres med kategorien og brukes også når du lager nye spørsmål senere.
 - Administratoren kan lage nye spørsmål til en hel kategori eller velge **Generer nytt spørsmål** i én rute. Den nye ruten beholder poengverdien og blir først tatt i bruk i brettet når du velger **Ferdig**. Velg **Lagre endringer** for å lagre brettet.
 - **Vanskelighetsgrad:** Velg Lett, Middels, Vanskelig eller Ekspert. Valget blir husket til neste gang.
-- KI-en kan ta feil. Les gjennom spørsmålene før dere spiller.
+- Nye KI-genererte tekstspørsmål får fasiten sjekket i et eget nettsøk med OpenAI. Hvis kontrollen ikke finner en kilde for en rute, beholdes det gamle brettet. Kildelenken vises i spørsmålsredigeringen. Dette reduserer risikoen for feil, men er ingen garanti. Eksisterende brett sjekkes ikke automatisk. Nettsøk gir ekstra bruk av OpenAI; `KI_KILDEMODELL` kan overstyre standardmodellen `gpt-4.1`.
 
 ## Bibliotek
 
