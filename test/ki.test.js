@@ -63,6 +63,41 @@ test('støtter fornying av én rute og avviser tidligere fasit', async () => {
   await assert.rejects(lagSporsmal([kategori], ingenMedier, 'ekspert', enkelt), /kildedekning/);
 });
 
+test('søker etter VM i fotball 2026 og prøver bare på nytt for en avvist rute', async () => {
+  const sok = [];
+  let kiKall = 0;
+  const signaler = [];
+  const vmForslag = { ...forslag[0], tekst: 'Hvilket land vant herre-VM i fotball i 2026?',
+    svar: 'Spania', sitat: 'Spania vant verdensmesterskapet i fotball for menn i 2026.' };
+  const vmSide = { ...side, pageid: 2026, title: 'VM i fotball 2026', extract: `${vmForslag.sitat}\n${side.extract}` };
+  global.fetch = async (adresse, options) => {
+    const url = new URL(adresse);
+    if (url.hostname.endsWith('.wikipedia.org')) {
+      sok.push(url.searchParams.get('gsrsearch'));
+      const pages = url.hostname.startsWith('no.') ? [
+        { ...side, title: 'VM i fotball for kvinner 2027' }, vmSide
+      ] : [];
+      return Response.json({ query: { pages } });
+    }
+    signaler.push(options.signal);
+    const prompt = JSON.parse(options.body).contents[0].parts[0].text;
+    assert.ok(prompt.includes(vmForslag.sitat));
+    assert.ok(!prompt.includes('VM i fotball for kvinner 2027'));
+    const sporsmal = ++kiKall === 1
+      ? [{ ...vmForslag, svar: 'Italia' }, ...forslag.slice(1)]
+      : [{ ...vmForslag, poeng: '100' }];
+    if (kiKall === 2) assert.match(prompt, /Lag bare erstatninger for poengverdiene 100\./);
+    return Response.json({ candidates: [{ content: { parts: [{ text: JSON.stringify({ sporsmal }) }] } }] });
+  };
+  const { kategorier } = await lagSporsmal([{ navn: 'Fotball VM 26', type: 'tekst' }], ingenMedier);
+  assert.deepEqual(sok, ['VM i fotball 2026', '2026 FIFA World Cup']);
+  assert.equal(kiKall, 2);
+  assert.equal(signaler[0], signaler[1]);
+  assert.equal(kategorier[0].navn, 'Fotball VM 26');
+  assert.deepEqual(kategorier[0].sporsmal.map((sp) => sp.svar), ['Spania', ...navn.slice(1)]);
+  assert.equal(kategorier[0].sporsmal[0].kilde, 'https://no.wikipedia.org/w/index.php?curid=2026');
+});
+
 test('skiller mellom manglende treff og utilgjengelig Wikipedia', async () => {
   const paaki = () => assert.fail('KI skal ikke kalles uten kilder');
   simuler({ sider: [], paaki });
