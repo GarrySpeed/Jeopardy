@@ -347,7 +347,7 @@ async function api(req, res, sti) {
       // Foreløpig bare for administratoren.
       if (!admin) return nekt("Bare administratoren kan lage spørsmål med KI.");
       if (!ki.valgtTjeneste()) return svarJson(res, 503, { feil: "Ingen KI-tjeneste er satt opp på serveren." });
-      const data = await lesJsonKropp(req, 48000);
+      const data = await lesJsonKropp(req, 160000);
       const enkelt = data?.enkelt;
       if (enkelt != null && (!Number.isSafeInteger(enkelt.poeng) || enkelt.poeng < 0)) {
         return svarJson(res, 400, { feil: "Ugyldig poengverdi." });
@@ -357,6 +357,10 @@ async function api(req, res, sti) {
           navn: String(k?.navn || "").trim().slice(0, 80),
           undertittel: String(k?.undertittel || "").trim().slice(0, 80),
           beskrivelse: String(k?.beskrivelse || "").trim().slice(0, 600),
+          tidligere: Array.isArray(k?.tidligere) ? k.tidligere.slice(0, 5).map((sp) => ({
+            tekst: String(sp?.tekst || "").trim().slice(0, 400),
+            svar: String(sp?.svar || "").trim().slice(0, 200)
+          })) : undefined,
           type: ["tekst", "lyd", "bit"].includes(k?.type) ? k.type : "tekst"
         }))
         .filter((k) => k.navn);

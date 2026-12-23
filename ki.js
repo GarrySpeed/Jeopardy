@@ -51,6 +51,12 @@ const MUSIKK_NIVA = {
 
 const STANDARD_POENG = [100, 200, 300, 400, 500];
 
+function tidligereSporsmal(kategorier) {
+  const tidligere = kategorier.filter((k) => k.tidligere?.length)
+    .map(({ navn, tidligere }) => ({ navn, tidligere }));
+  return tidligere.length ? "Lag nye spørsmål. Ikke gjenta disse spørsmålene eller svarene: " + JSON.stringify(tidligere) : "";
+}
+
 function lagInstruks(kategorier, niva, enkelt) {
   const liste = kategorier.map((k, i) => `${i + 1}. «${k.navn}»${k.undertittel ? ` (${k.undertittel})` : ""} – type: ${k.type}${k.beskrivelse ? "\n   Emneavgrensning: " + JSON.stringify(k.beskrivelse) : ""}`).join("\n");
   const typer = [...new Set(kategorier.map((k) => k.type))]
@@ -59,6 +65,7 @@ function lagInstruks(kategorier, niva, enkelt) {
 
 ${enkelt ? `Lag nøyaktig ett nytt spørsmål til ${enkelt.poeng} poeng. Bruk poengverdien og nivået som veiledning.` : "Lag nøyaktig 5 spørsmål til hver av disse kategoriene:"}
 ${liste}
+${tidligereSporsmal(kategorier)}
 
 ${NIVAER[niva]}
 ${enkelt ? "Ikke gjenta eksisterende spørsmål eller svar: " + JSON.stringify(enkelt.unngaa) : ""}
@@ -311,6 +318,7 @@ Lag nye musikkspørsmål som erstatter dem. Bruk andre innspillinger som finnes 
 ${NIVAER[niva]}
 ${TYPE_REGLER.lyd}
 Kategorienes emneavgrensninger: ${JSON.stringify(musikk.map(({ navn, beskrivelse }) => ({ navn, beskrivelse })))}
+${tidligereSporsmal(kategorier.filter((k) => k.type === "lyd"))}
 ${enkelt ? "Ikke gjenta eksisterende spørsmål eller svar: " + JSON.stringify(enkelt.unngaa) : ""}
 Svar BARE med JSON: {"sporsmal":[${mangler.map(({ k, sp }) => `{"kategori":"${k.navn.replace(/"/g, "'")}","poeng":${sp.poeng},"tekst":"...","svar":"...","sang":{"artist":"...","tittel":"..."}}`).join(",")}]}`;
       const nye = tolkSvar(await sporKi(t, instruks)).sporsmal || [];

@@ -6,6 +6,7 @@ const RADER = 5;
 let data = { kategorier: [] };
 let ulagret = false;
 let aktivKat = -1;
+let fornyer = false;
 let aktivSp = null;     // { k, s, kladd }
 // MAL = administratoren redigerer standardspørsmålene som nye brukere får.
 let MAL = new URLSearchParams(location.search).has("mal");
@@ -66,6 +67,7 @@ async function hentMeg() {
   $("til-spillet").href = meg.bruker ? "/?fortsett=1" : "/";
   // KI-knappene vises bare for administratoren, og bare når serveren har en nøkkel.
   $("nb-ki").classList.toggle("skjult", !meg.ki);
+  $("forny-brett").classList.toggle("skjult", !meg.ki);
   $("nb-niva-felt").classList.toggle("skjult", !meg.ki);
   // Husk valgt vanskelighetsgrad til neste gang.
   const lagretNiva = localStorage.getItem("jj-niva");
@@ -478,27 +480,72 @@ function lagTomtBrett() {
   tegn();
 }
 
-// Lager nye spørsmål til kategorien som er åpen.
+function fornyValg(kat) {
+  return { navn: kat.navn, undertittel: kat.undertittel, beskrivelse: kat.beskrivelse,
+    type: kat.type, tidligere: kat.sporsmal.map(({ tekst, svar }) => ({ tekst, svar })) };
+}
+
+async function fornySporsmal(kategorier, niva) {
+  const svar = await sporKi(kategorier.map(fornyValg), niva);
+  if (svar.kategorier?.length !== kategorier.length || svar.kategorier.some((k) =>
+      !Array.isArray(k?.sporsmal) || k.sporsmal.length !== RADER || k.sporsmal.some((sp) => !sp?.tekst || !sp?.svar))) {
+    throw new Error("KI-en laget ikke alle spørsmålene. Ingen spørsmål ble erstattet.");
+  }
+  if (svar.merknader?.length) throw new Error("Kunne ikke fornye alle spørsmålene. Ingen spørsmål ble erstattet. " + svar.merknader.join(" "));
+  return kategorier.map((kat, k) => ({ ...kat, sporsmal: svar.kategorier[k].sporsmal.map((sp, i) => ({
+    ...sp, poeng: kat.sporsmal[i]?.poeng ?? sp.poeng
+  })) }));
+}
+
+async function fornyBrett() {
+  if (!meg.ki || fornyer || !data.kategorier.length) return;
+  if (data.kategorier.some((kat) => !kat.navn.trim())) return settStatus("Gi alle kategoriene et navn først.", "feil");
+  if (!confirm("Fornye alle spørsmål på brettet? Kategoriene beholdes. Endringene lagres ikke automatisk.")) return;
+  fornyer = true;
+  const layout = $("spill");
+  layout.inert = true;
+  settStatus("Lager nye spørsmål til hele brettet …", "advarsel");
+  try {
+    data.kategorier = await fornySporsmal(data.kategorier, $("nb-niva").value);
+    markerUlagret();
+    tegn();
+    settStatus("Alle spørsmål er fornyet. Velg Lagre endringer.", "advarsel");
+  } catch (e) {
+    settStatus(e.message, "feil");
+  } finally {
+    layout.inert = false;
+    fornyer = false;
+    $("forny-brett").focus();
+  }
+}
+
 async function kiForKategori() {
+  if (!meg.ki || fornyer) return;
   const navn = $("k-navn").value.trim();
   if (!navn) return alert("Skriv inn et navn på kategorien først.");
-  if (!confirm(`Erstatte de fem spørsmålene i «${navn}» med nye spørsmål fra KI-en?`)) return;
+  if (!confirm(`Fornye alle spørsmålene i «${navn}»? Resten av brettet beholdes.`)) return;
+  const indeks = aktivKat;
+  const kat = { ...data.kategorier[indeks], navn, undertittel: $("k-under").value.trim(),
+    beskrivelse: $("k-beskrivelse").value.trim(), type: $("k-type").value };
   const boks = $("kat-modal").querySelector(".modal-boks");
   const knapp = $("k-ki");
-  boks.classList.add("venter");
-  knapp.textContent = "✨ Lager spørsmål …";
+  fornyer = true;
+  boks.inert = true;
+  knapp.textContent = "Lager nye spørsmål …";
   try {
-    const svar = await sporKi([{ navn, undertittel: $("k-under").value.trim(), beskrivelse: $("k-beskrivelse").value.trim(), type: $("k-type").value }], $("k-niva").value);
-    const kat = data.kategorier[aktivKat];
-    kat.sporsmal = svar.kategorier[0].sporsmal;
-    lukkKategori(true);
-    settStatus("✔ Nye spørsmål i «" + navn + "». Husk å lagre.", "advarsel");
-    visMerknader(svar.merknader);
+    const [ny] = await fornySporsmal([kat], $("k-niva").value);
+    data.kategorier[indeks] = ny;
+    markerUlagret();
+    tegn();
+    lukkKategori(false);
+    settStatus("Nye spørsmål i «" + navn + "». Velg Lagre endringer.", "advarsel");
   } catch (e) {
     alert(e.message);
   } finally {
-    boks.classList.remove("venter");
-    knapp.textContent = "✨ Lag nye spørsmål til denne kategorien";
+    fornyer = false;
+    boks.inert = false;
+    knapp.textContent = "Forny alle spørsmål i kategorien";
+    if (!$('kat-modal').classList.contains('skjult')) knapp.focus();
   }
 }
 
@@ -684,6 +731,7 @@ $("nb-ki").onclick = lagBrettMedKi;
 $("nb-tomt").onclick = lagTomtBrett;
 $("nb-avbryt").onclick = () => $("brett-modal").classList.add("skjult");
 $("k-ki").onclick = kiForKategori;
+$("forny-brett").onclick = fornyBrett;
 $("nb-niva").onchange = $("k-niva").onchange = (e) => {
   localStorage.setItem("jj-niva", e.target.value);
   $("nb-niva").value = $("k-niva").value = e.target.value;
@@ -747,6 +795,10 @@ spModal.addEventListener("drop", (e) => {
 });
 
 document.addEventListener("keydown", (e) => {
+  if (fornyer) {
+    if (e.key === "Escape" || (e.key === "s" && (e.ctrlKey || e.metaKey))) e.preventDefault();
+    return;
+  }
   if (e.key === "Escape") {
     if (!$("sp-modal").classList.contains("skjult")) lukkSporsmal(false);
     if (!$("kat-modal").classList.contains("skjult")) lukkKategori(false);
@@ -759,7 +811,7 @@ document.addEventListener("keydown", (e) => {
 $("til-spillet").onclick = (e) => {
   if (ulagret && !confirm("Du har endringer som ikke er lagret. Gå til spillet likevel?")) e.preventDefault();
 };
-window.addEventListener("beforeunload", (e) => { if (ulagret) { e.preventDefault(); e.returnValue = ""; } });
+window.addEventListener("beforeunload", (e) => { if (ulagret || fornyer) { e.preventDefault(); e.returnValue = ""; } });
 
 if (location.protocol === "file:") {
   $("fil-advarsel").classList.remove("skjult");
