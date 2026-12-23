@@ -99,7 +99,7 @@ Innholdet du har lagret på Railway (på lagringsdisken), blir ikke overskrevet.
 - Administratoren kan lage nye spørsmål til en hel kategori eller velge **Generer nytt spørsmål** i én rute. Den nye ruten beholder poengverdien og blir først tatt i bruk i brettet når du velger **Ferdig**. Velg **Lagre endringer** for å lagre brettet.
 - **Forny alle spørsmål** i venstremenyen lager nye spørsmål i de eksisterende kategoriene. Klikk på en kategori og velg **Forny alle spørsmål i kategorien** for bare å endre den. Begge bruker det valgte vanskelighetsnivået og beholder poengverdiene. Velg **Lagre endringer** for å ta i bruk de nye spørsmålene.
 - **Vanskelighetsgrad:** Velg Lett, Middels, Vanskelig eller Ekspert. Valget blir husket til neste gang.
-- Nye KI-genererte tekstspørsmål lages uten kildeoppslag eller automatisk faktasjekk. Se over fasiten før du tar spørsmålene i bruk. Eventuelle kildelenker på tidligere lagrede spørsmål kan fortsatt åpnes i spørsmålsredigeringen.
+- Det er ingen automatisk faktasjekk når spørsmål lages. Administratoren kan velge **Spørsmål og svar som tekst → Faktasjekk med OpenAI** for å sende brettets tekstspørsmål og fasiter til OpenAI med nettsøk. Dette krever `OPENAI_API_KEY` og teller mot `KI_PER_DOGN`. `KI_FAKTAMODELL` kan overstyre standardmodellen `gpt-4.1` (modellen må støtte nettsøk). Se over forslag og kilder, velg rettelsene du vil bruke, og trykk **Lagre endringer**. Usikre svar endres ikke. Musikk og bilder sjekkes ikke.
 
 ## Bibliotek
 

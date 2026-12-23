@@ -207,6 +207,10 @@ a.knapp { text-decoration: none; display: inline-block; }
 #tekstoversikt { width: min(850px, 94vw); max-height: 92dvh; margin: auto; color: inherit; }
 #tekstoversikt::backdrop { background: rgba(0,0,0,.75); }
 #oversikt-tekst { width: 100%; min-height: 150px; height: min(50dvh, 520px); resize: vertical; }
+#fakta-resultat { padding-inline-start: 22px; overflow-wrap: anywhere; }
+#fakta-resultat li + li { margin-top: 10px; }
+#fakta-resultat label { margin: 0; }
+#fakta-resultat a { color: #ffe8a3; }
 
 /* Redigeringsvinduer */
 .modal {

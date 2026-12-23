@@ -53,6 +53,13 @@
       <textarea id="oversikt-tekst" readonly rows="12" spellcheck="false"></textarea>
     </label>
     <p id="oversikt-status" class="lagre-status" role="status"></p>
+    <section id="faktasjekk" class="skjult" aria-label="Faktasjekk med OpenAI">
+      <p class="hjelp">Sender kategorinavn, tekstspørsmål og fasit til OpenAI for nettsøk. Musikk og bilder sjekkes ikke. Du velger selv hvilke forslag du vil bruke.</p>
+      <button type="button" id="fakta-start" class="knapp sekundar">Faktasjekk med OpenAI</button>
+      <p id="fakta-status" class="lagre-status" role="status"></p>
+      <ul id="fakta-resultat"></ul>
+      <button type="button" id="fakta-bruk" class="knapp gronn skjult">Bruk valgte rettelser</button>
+    </section>
     <form method="dialog" class="knapperad">
       <button type="button" id="oversikt-kopier" class="knapp gronn" autofocus>Kopier alt</button>
       <button type="submit" class="knapp sekundar">Lukk</button>

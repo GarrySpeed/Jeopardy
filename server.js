@@ -262,7 +262,8 @@ async function api(req, res, sti) {
     // ----- Åpent for alle -----
     if (sti === "/api/meg" && req.method === "GET") {
       const t = ki.valgtTjeneste();
-      return svarJson(res, 200, { bruker, admin, adminPassordKreves: !!PASSORD, ki: t && admin ? t.navn : null });
+      return svarJson(res, 200, { bruker, admin, adminPassordKreves: !!PASSORD,
+        ki: t && admin ? t.navn : null, faktasjekk: admin && !!process.env.OPENAI_API_KEY });
     }
     if (sti === "/api/lag-konto" && req.method === "POST") {
       const { brukernavn, passord } = await lesJsonKropp(req, 10000);
@@ -342,6 +343,24 @@ async function api(req, res, sti) {
       fs.copyFileSync(INNHOLD, fil);
       sendTil(bruker);
       return svarJson(res, 200, { ok: true });
+    }
+    if (sti === "/api/faktasjekk" && req.method === "POST") {
+      if (!admin) return nekt("Bare administratoren kan faktasjekke med KI.");
+      if (!process.env.OPENAI_API_KEY) return svarJson(res, 503, { feil: "OpenAI er ikke satt opp på serveren." });
+      const data = await lesJsonKropp(req, 160000);
+      const rader = data?.sporsmal;
+      const gyldig = (v, maks) => typeof v === "string" && v.length <= maks;
+      if (!Array.isArray(rader) || rader.length < 1 || rader.length > 40 || rader.some((r) =>
+        !gyldig(r?.kategori, 200) || !gyldig(r?.tekst, 400) || !r.tekst.trim() || !gyldig(r?.svar, 200) || !r.svar.trim())) {
+        return svarJson(res, 400, { feil: "Velg et brett med 1–40 utfylte tekstspørsmål (maks 400 tegn per spørsmål og 200 per fasit)." });
+      }
+      if (forMangeKi("admin")) return svarJson(res, 429, { feil: "Dagsgrensen for KI er nådd. Prøv igjen i morgen." });
+      try {
+        const resultater = await ki.sjekkFasiter(rader.map(({ kategori, tekst, svar }, id) => ({ id, kategori, tekst, svar })));
+        return svarJson(res, 200, { resultater });
+      } catch (e) {
+        return svarJson(res, 502, { feil: e.message });
+      }
     }
     if (sti === "/api/lag-sporsmal" && req.method === "POST") {
       // Foreløpig bare for administratoren.

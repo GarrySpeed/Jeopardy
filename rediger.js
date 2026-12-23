@@ -728,6 +728,102 @@ async function slettBrett(b) {
   } catch (e) { settBibStatus(e.message, "feil"); }
 }
 
+// ---------- Faktasjekk ----------
+let faktasjekker = false;
+let faktaForslag = [];
+
+function faktaruter() {
+  return data.kategorier.flatMap((kat) => kat.type && kat.type !== "tekst" ? [] :
+    kat.sporsmal.filter((sp) => typeof sp?.tekst === "string" && sp.tekst.trim() &&
+      typeof sp.svar === "string" && sp.svar.trim()).map((sp) => ({ kat, sp,
+      kategori: kat.navn, poeng: sp.poeng, tekst: sp.tekst, svar: sp.svar })));
+}
+
+function visFaktaResultat(resultater, ruter) {
+  const liste = $("fakta-resultat");
+  faktaForslag = [];
+  liste.replaceChildren();
+  let riktig = 0, usikker = 0;
+  for (const rad of resultater) {
+    const rute = ruter[rad.id];
+    if (!rute) continue;
+    if (rad.status === "riktig") { riktig++; continue; }
+    const li = document.createElement("li");
+    const tittel = `${rute.kategori}, ${rute.poeng} poeng: ${rute.tekst}`;
+    if (rad.status === "rettelse") {
+      const label = document.createElement("label");
+      const valg = document.createElement("input");
+      valg.type = "checkbox";
+      label.append(valg, ` ${tittel} — ${rute.svar} → ${rad.svar}`);
+      li.append(label);
+      faktaForslag.push({ valg, rute, rad });
+    } else {
+      usikker++;
+      li.textContent = `${tittel} — usikker. `;
+    }
+    if (rad.grunn) li.append(` ${rad.grunn} `);
+    if (rad.kilde) {
+      const lenke = document.createElement("a");
+      lenke.href = rad.kilde;
+      lenke.target = "_blank";
+      lenke.rel = "noopener noreferrer";
+      lenke.textContent = "Åpne kilden";
+      li.append(lenke);
+    }
+    liste.append(li);
+  }
+  $("fakta-status").textContent = `Stemmer med kildene: ${riktig}. Foreslåtte rettelser: ${faktaForslag.length}. Usikre: ${usikker}.`;
+  $("fakta-bruk").classList.toggle("skjult", !faktaForslag.length);
+}
+
+async function startFaktasjekk() {
+  if (!meg.faktasjekk || faktasjekker) return;
+  const ruter = faktaruter();
+  if (!ruter.length) return;
+  faktasjekker = true;
+  try {
+    $("fakta-start").disabled = true;
+    $("fakta-bruk").classList.add("skjult");
+    $("fakta-resultat").replaceChildren();
+    $("fakta-status").textContent = "Faktasjekker tekstspørsmålene …";
+    const svar = await fetch("/api/faktasjekk", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ sporsmal: ruter.map(({ kategori, tekst, svar }) => ({ kategori, tekst, svar })) }) });
+    const resultat = await svar.json().catch(() => ({}));
+    if (!svar.ok || !Array.isArray(resultat.resultater)) throw new Error(resultat.feil || "Faktasjekken kunne ikke fullføres.");
+    visFaktaResultat(resultat.resultater, ruter);
+  } catch (e) {
+    $("fakta-status").textContent = e.message;
+  } finally {
+    faktasjekker = false;
+    $("fakta-start").disabled = !faktaruter().length;
+  }
+}
+
+function brukFaktarettelser() {
+  let brukt = 0, hoppetOver = 0;
+  for (const { valg, rute, rad } of faktaForslag) {
+    if (!valg.checked || valg.disabled) continue;
+    const { kat, sp } = rute;
+    if (!data.kategorier.includes(kat) || (kat.type && kat.type !== "tekst") || kat.navn !== rute.kategori ||
+      !kat.sporsmal.includes(sp) || sp.tekst !== rute.tekst || sp.svar !== rute.svar) {
+      hoppetOver++;
+    } else {
+      sp.svar = rad.svar;
+      sp.kilde = rad.kilde;
+      brukt++;
+    }
+    valg.disabled = true;
+  }
+  if (brukt) {
+    markerUlagret();
+    tegn();
+    $("oversikt-tekst").value = brettSomTekst(data.kategorier);
+  }
+  $("fakta-status").textContent = brukt ? `${brukt} fasit(er) oppdatert. Velg Lagre endringer.`
+    : hoppetOver ? "Ingen rettelser brukt." : "Velg minst én rettelse først.";
+  if (hoppetOver) $("fakta-status").textContent += ` ${hoppetOver} endret(e) rute(r) ble hoppet over. Kjør faktasjekken på nytt.`;
+}
+
 // ---------- Tekstoversikt ----------
 function brettSomTekst(kategorier) {
   const felt = (verdi, reserve) => String(verdi ?? "").trim() || reserve;
@@ -747,6 +843,15 @@ function visTekstoversikt() {
   $("oversikt-tekst").value = tekst;
   $("oversikt-kopier").disabled = !tekst;
   $("oversikt-status").textContent = tekst ? "" : "Brettet har ingen kategorier ennå.";
+  $("faktasjekk").classList.toggle("skjult", !meg.faktasjekk);
+  if (!faktasjekker) {
+    faktaForslag = [];
+    $("fakta-resultat").replaceChildren();
+    $("fakta-bruk").classList.add("skjult");
+    const harRuter = faktaruter().length > 0;
+    $("fakta-start").disabled = !harRuter;
+    $("fakta-status").textContent = harRuter ? "" : "Ingen utfylte tekstspørsmål å faktasjekke.";
+  }
   $("tekstoversikt").showModal();
 }
 
@@ -766,6 +871,8 @@ async function kopierTekstoversikt() {
 // ---------- Hendelser ----------
 $("vis-tekstoversikt").onclick = visTekstoversikt;
 $("oversikt-kopier").onclick = kopierTekstoversikt;
+$("fakta-start").onclick = startFaktasjekk;
+$("fakta-bruk").onclick = brukFaktarettelser;
 $("vis-bibliotek").onclick = visBibliotek;
 $("bib-lagre").onclick = lagreIBibliotek;
 $("bib-navn").onkeydown = (e) => { if (e.key === "Enter") lagreIBibliotek(); };
