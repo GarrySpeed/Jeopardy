@@ -20,6 +20,7 @@
         <div class="rediger-gruppe" role="group" aria-labelledby="rediger-gruppe-tittel">
           <p id="rediger-gruppe-tittel">Rediger brett</p>
           <button type="button" id="ny-kategori">+ Legg til kategori</button>
+          <button type="button" id="vis-tekstoversikt" aria-haspopup="dialog">Spørsmål og svar som tekst</button>
           <button type="button" id="forny-brett" class="skjult">Forny alle spørsmål</button>
           <button type="button" id="hent-standard" class="skjult">Hent standardbrett</button>
           <button type="button" id="lagre" class="rediger-lagre">Lagre endringer</button>
@@ -44,6 +45,19 @@
       </div>
     </main>
   </div>
+
+  <dialog id="tekstoversikt" class="modal-boks skjema" aria-labelledby="oversikt-tittel">
+    <h2 id="oversikt-tittel">Spørsmål og svar som tekst</h2>
+    <p class="hjelp">Her ser du brettet du redigerer, også endringer du ikke har lagret. Kopier teksten og lim den inn i en KI-agent.</p>
+    <label>Tekstoversikt
+      <textarea id="oversikt-tekst" readonly rows="12" spellcheck="false"></textarea>
+    </label>
+    <p id="oversikt-status" class="lagre-status" role="status"></p>
+    <form method="dialog" class="knapperad">
+      <button type="button" id="oversikt-kopier" class="knapp gronn" autofocus>Kopier alt</button>
+      <button type="submit" class="knapp sekundar">Lukk</button>
+    </form>
+  </dialog>
 
   <!-- Bibliotek -->
   <div id="bibliotek-modal" class="modal skjult">

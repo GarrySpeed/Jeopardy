@@ -728,7 +728,44 @@ async function slettBrett(b) {
   } catch (e) { settBibStatus(e.message, "feil"); }
 }
 
+// ---------- Tekstoversikt ----------
+function brettSomTekst(kategorier) {
+  const felt = (verdi, reserve) => String(verdi ?? "").trim() || reserve;
+  return kategorier.map((kat, i) => {
+    const overskrift = `Kategori ${i + 1}: ${felt(kat.navn, "Uten navn")}`;
+    const ruter = kat.sporsmal.map((sp) => [
+      `${felt(sp?.poeng, "?")} poeng`,
+      `Spørsmål: ${felt(sp?.tekst, "[mangler]")}`,
+      `Svar: ${felt(sp?.svar, "[mangler]")}`
+    ].join("\n"));
+    return [overskrift, ...ruter].join("\n\n");
+  }).join("\n\n---\n\n");
+}
+
+function visTekstoversikt() {
+  const tekst = brettSomTekst(data.kategorier);
+  $("oversikt-tekst").value = tekst;
+  $("oversikt-kopier").disabled = !tekst;
+  $("oversikt-status").textContent = tekst ? "" : "Brettet har ingen kategorier ennå.";
+  $("tekstoversikt").showModal();
+}
+
+async function kopierTekstoversikt() {
+  const felt = $("oversikt-tekst");
+  const status = $("oversikt-status");
+  try {
+    await navigator.clipboard.writeText(felt.value);
+    status.textContent = "Kopiert. Du kan nå lime teksten inn i en KI-agent.";
+  } catch {
+    felt.focus();
+    felt.select();
+    status.textContent = "Teksten er markert. Bruk Ctrl+C eller Cmd+C, eller velg Kopier.";
+  }
+}
+
 // ---------- Hendelser ----------
+$("vis-tekstoversikt").onclick = visTekstoversikt;
+$("oversikt-kopier").onclick = kopierTekstoversikt;
 $("vis-bibliotek").onclick = visBibliotek;
 $("bib-lagre").onclick = lagreIBibliotek;
 $("bib-navn").onkeydown = (e) => { if (e.key === "Enter") lagreIBibliotek(); };
@@ -803,6 +840,7 @@ spModal.addEventListener("drop", (e) => {
 });
 
 document.addEventListener("keydown", (e) => {
+  if ($("tekstoversikt").open) return;
   if (fornyer) {
     if (e.key === "Escape" || (e.key === "s" && (e.ctrlKey || e.metaKey))) e.preventDefault();
     return;

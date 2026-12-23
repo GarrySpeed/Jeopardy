@@ -204,6 +204,10 @@ a.knapp { text-decoration: none; display: inline-block; }
 .rute.redigerbar .r-ikon { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: .72rem; color: #b2f2bb; }
 .rute.ufullstendig { border-color: #ffd43b; border-style: dashed; }
 
+#tekstoversikt { width: min(850px, 94vw); max-height: 92dvh; margin: auto; color: inherit; }
+#tekstoversikt::backdrop { background: rgba(0,0,0,.75); }
+#oversikt-tekst { width: 100%; min-height: 150px; height: min(50dvh, 520px); resize: vertical; }
+
 /* Redigeringsvinduer */
 .modal {
   position: fixed; inset: 0; z-index: 10; background: rgba(0,0,0,.75);
