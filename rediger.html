@@ -53,13 +53,13 @@
       <textarea id="oversikt-tekst" readonly rows="12" spellcheck="false"></textarea>
     </label>
     <p id="oversikt-status" class="lagre-status" role="status"></p>
-    <section id="faktasjekk" class="skjult" aria-label="Faktasjekk med OpenAI">
-      <p class="hjelp">Sender kategorinavn, tekstspørsmål og fasit til OpenAI for nettsøk. Musikk og bilder sjekkes ikke. Du velger selv hvilke forslag du vil bruke.</p>
-      <button type="button" id="fakta-start" class="knapp sekundar">Faktasjekk med OpenAI</button>
-      <p id="fakta-status" class="lagre-status" role="status"></p>
-      <ul id="fakta-resultat"></ul>
-      <button type="button" id="fakta-bruk" class="knapp gronn skjult">Bruk valgte rettelser</button>
-    </section>
+    <label>Lim inn rettelsene fra ChatGPT
+      <textarea id="rettelser-tekst" rows="6" maxlength="100000" spellcheck="false" placeholder="Lim inn JSON-svaret fra ChatGPT"></textarea>
+    </label>
+    <button type="button" id="rettelser-vis" class="knapp sekundar">Vis foreslåtte rettelser</button>
+    <p id="rettelser-status" class="lagre-status" role="status"></p>
+    <div id="rettelser-liste"></div>
+    <button type="button" id="rettelser-bruk" class="knapp gronn skjult">Bruk valgte rettelser</button>
     <form method="dialog" class="knapperad">
       <button type="button" id="oversikt-kopier" class="knapp gronn" autofocus>Kopier alt</button>
       <button type="submit" class="knapp sekundar">Lukk</button>

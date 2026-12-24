@@ -728,109 +728,17 @@ async function slettBrett(b) {
   } catch (e) { settBibStatus(e.message, "feil"); }
 }
 
-// ---------- Faktasjekk ----------
-let faktasjekker = false;
-let faktaForslag = [];
-
-function faktaruter() {
-  return data.kategorier.flatMap((kat) => kat.type && kat.type !== "tekst" ? [] :
-    kat.sporsmal.filter((sp) => typeof sp?.tekst === "string" && sp.tekst.trim() &&
-      typeof sp.svar === "string" && sp.svar.trim()).map((sp) => ({ kat, sp,
-      kategori: kat.navn, poeng: sp.poeng, tekst: sp.tekst, svar: sp.svar })));
-}
-
-function visFaktaResultat(resultater, ruter) {
-  const liste = $("fakta-resultat");
-  faktaForslag = [];
-  liste.replaceChildren();
-  let riktig = 0, usikker = 0;
-  for (const rad of resultater) {
-    const rute = ruter[rad.id];
-    if (!rute) continue;
-    if (rad.status === "riktig") { riktig++; continue; }
-    const li = document.createElement("li");
-    const tittel = `${rute.kategori}, ${rute.poeng} poeng: ${rute.tekst}`;
-    if (rad.status === "rettelse") {
-      const label = document.createElement("label");
-      const valg = document.createElement("input");
-      valg.type = "checkbox";
-      label.append(valg, ` ${tittel} — ${rute.svar} → ${rad.svar}`);
-      li.append(label);
-      faktaForslag.push({ valg, rute, rad });
-    } else {
-      usikker++;
-      li.textContent = `${tittel} — usikker. `;
-    }
-    if (rad.grunn) li.append(` ${rad.grunn} `);
-    if (rad.kilde) {
-      const lenke = document.createElement("a");
-      lenke.href = rad.kilde;
-      lenke.target = "_blank";
-      lenke.rel = "noopener noreferrer";
-      lenke.textContent = "Åpne kilden";
-      li.append(lenke);
-    }
-    liste.append(li);
-  }
-  $("fakta-status").textContent = `Stemmer med kildene: ${riktig}. Foreslåtte rettelser: ${faktaForslag.length}. Usikre: ${usikker}.`;
-  $("fakta-bruk").classList.toggle("skjult", !faktaForslag.length);
-}
-
-async function startFaktasjekk() {
-  if (!meg.faktasjekk || faktasjekker) return;
-  const ruter = faktaruter();
-  if (!ruter.length) return;
-  faktasjekker = true;
-  try {
-    $("fakta-start").disabled = true;
-    $("fakta-bruk").classList.add("skjult");
-    $("fakta-resultat").replaceChildren();
-    $("fakta-status").textContent = "Faktasjekker tekstspørsmålene …";
-    const svar = await fetch("/api/faktasjekk", { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ sporsmal: ruter.map(({ kategori, tekst, svar }) => ({ kategori, tekst, svar })) }) });
-    const resultat = await svar.json().catch(() => ({}));
-    if (!svar.ok || !Array.isArray(resultat.resultater)) throw new Error(resultat.feil || "Faktasjekken kunne ikke fullføres.");
-    visFaktaResultat(resultat.resultater, ruter);
-  } catch (e) {
-    $("fakta-status").textContent = e.message;
-  } finally {
-    faktasjekker = false;
-    $("fakta-start").disabled = !faktaruter().length;
-  }
-}
-
-function brukFaktarettelser() {
-  let brukt = 0, hoppetOver = 0;
-  for (const { valg, rute, rad } of faktaForslag) {
-    if (!valg.checked || valg.disabled) continue;
-    const { kat, sp } = rute;
-    if (!data.kategorier.includes(kat) || (kat.type && kat.type !== "tekst") || kat.navn !== rute.kategori ||
-      !kat.sporsmal.includes(sp) || sp.tekst !== rute.tekst || sp.svar !== rute.svar) {
-      hoppetOver++;
-    } else {
-      sp.svar = rad.svar;
-      sp.kilde = rad.kilde;
-      brukt++;
-    }
-    valg.disabled = true;
-  }
-  if (brukt) {
-    markerUlagret();
-    tegn();
-    $("oversikt-tekst").value = brettSomTekst(data.kategorier);
-  }
-  $("fakta-status").textContent = brukt ? `${brukt} fasit(er) oppdatert. Velg Lagre endringer.`
-    : hoppetOver ? "Ingen rettelser brukt." : "Velg minst én rettelse først.";
-  if (hoppetOver) $("fakta-status").textContent += ` ${hoppetOver} endret(e) rute(r) ble hoppet over. Kjør faktasjekken på nytt.`;
-}
-
 // ---------- Tekstoversikt ----------
+const RETTELSESINSTRUKS = `Kan du sjekke om disse spørsmålene er riktig
+Kontroller fasitene mot pålitelige kilder. Gi bare rettelser for fasiter som er klart feil. Ikke gjett eller endre spørsmålene. Musikk- og bildespørsmål som ikke kan sjekkes uten klippet eller bildet, skal utelates.
+Svar kun med én JSON-blokk i dette formatet: {"rettelser":[{"id":"1-1","sporsmal":"kopier spørsmålsteksten ordrett","gammeltSvar":"kopier den gamle fasiten ordrett","nyttSvar":"rettet fasit"}]}. Bruk ID-en fra ruten. Hvis ingen fasiter må rettes, svar {"rettelser":[]}.`;
+
 function brettSomTekst(kategorier) {
   const felt = (verdi, reserve) => String(verdi ?? "").trim() || reserve;
   return kategorier.map((kat, i) => {
     const overskrift = `Kategori ${i + 1}: ${felt(kat.navn, "Uten navn")}`;
-    const ruter = kat.sporsmal.map((sp) => [
-      `${felt(sp?.poeng, "?")} poeng`,
+    const ruter = kat.sporsmal.map((sp, j) => [
+      `ID: ${i + 1}-${j + 1} (${felt(sp?.poeng, "?")} poeng; ${kat.type === "lyd" ? "musikk" : kat.type === "bit" ? "bilde" : "tekst"})`,
       `Spørsmål: ${felt(sp?.tekst, "[mangler]")}`,
       `Svar: ${felt(sp?.svar, "[mangler]")}`
     ].join("\n"));
@@ -838,20 +746,95 @@ function brettSomTekst(kategorier) {
   }).join("\n\n---\n\n");
 }
 
+let valgbareRettelser = [];
+
+function lesRettelser(tekst, kategorier) {
+  const json = tekst.trim().match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i)?.[1] ?? tekst;
+  let rettelser;
+  try { rettelser = JSON.parse(json)?.rettelser; } catch {}
+  if (!Array.isArray(rettelser)) {
+    throw new Error("Kunne ikke lese rettelsene. Kopier bare JSON-blokken fra ChatGPT og prøv igjen.");
+  }
+  const antallPerId = new Map();
+  for (const rad of rettelser) {
+    if (typeof rad?.id === "string") antallPerId.set(rad.id, (antallPerId.get(rad.id) || 0) + 1);
+  }
+  const forslag = [];
+  const normaliser = (s) => typeof s === "string" ? s.trim().replace(/\r\n/g, "\n") : "";
+  for (const rad of rettelser) {
+    if (typeof rad?.id !== "string" || antallPerId.get(rad.id) !== 1) continue;
+    const id = rad.id.match(/^([1-9]\d{0,5})-([1-9]\d{0,5})$/);
+    if (!id) continue;
+    const kat = kategorier[Number(id[1]) - 1];
+    const sp = kat?.sporsmal[Number(id[2]) - 1];
+    const sporsmal = normaliser(rad.sporsmal), gammeltSvar = normaliser(rad.gammeltSvar), nyttSvar = normaliser(rad.nyttSvar);
+    if (!sp || !sporsmal || !gammeltSvar || !nyttSvar || nyttSvar.length > 1000 || nyttSvar === gammeltSvar ||
+      normaliser(sp.tekst) !== sporsmal || normaliser(sp.svar) !== gammeltSvar) continue;
+    forslag.push({ id: rad.id, kat, sp, sporsmal: sp.tekst, gammeltSvar: sp.svar, nyttSvar });
+  }
+  return { forslag, hoppetOver: rettelser.length - forslag.length };
+}
+
+function nullstillRettelsesvisning() {
+  valgbareRettelser = [];
+  $("rettelser-liste").replaceChildren();
+  $("rettelser-status").textContent = "";
+  $("rettelser-bruk").classList.add("skjult");
+}
+
+function visRettelser() {
+  nullstillRettelsesvisning();
+  const status = $("rettelser-status");
+  try {
+    const { forslag, hoppetOver } = lesRettelser($("rettelser-tekst").value, data.kategorier);
+    for (const rad of forslag) {
+      const label = document.createElement("label");
+      const valg = document.createElement("input");
+      valg.type = "checkbox";
+      label.append(valg, ` ${rad.kat.navn} (${rad.id}): ${rad.sporsmal} — ${rad.gammeltSvar} → ${rad.nyttSvar}`);
+      $("rettelser-liste").append(label);
+      valgbareRettelser.push({ ...rad, valg });
+    }
+    status.textContent = forslag.length ? `${forslag.length} forslag. Velg fasitene du vil endre.` : "Ingen rettelser å bruke.";
+    if (hoppetOver) status.textContent += ` ${hoppetOver} rader ble hoppet over fordi de var ugyldige, dupliserte eller ikke samsvarte med brettet.`;
+    $("rettelser-bruk").classList.toggle("skjult", !forslag.length);
+  } catch (e) {
+    status.textContent = e.message;
+  }
+}
+
+function brukRettelser() {
+  let oppdatert = 0, hoppetOver = 0;
+  for (const rad of valgbareRettelser) {
+    if (!rad.valg.checked || rad.valg.disabled) continue;
+    const [k, s] = rad.id.split("-").map(Number);
+    if (data.kategorier[k - 1] !== rad.kat || rad.kat.sporsmal[s - 1] !== rad.sp ||
+      rad.sp.tekst !== rad.sporsmal || rad.sp.svar !== rad.gammeltSvar) {
+      hoppetOver++;
+    } else {
+      rad.sp.svar = rad.nyttSvar;
+      delete rad.sp.kilde;
+      oppdatert++;
+    }
+    rad.valg.disabled = true;
+  }
+  if (oppdatert) {
+    markerUlagret();
+    tegn();
+    $("oversikt-tekst").value = `${RETTELSESINSTRUKS}\n\n${brettSomTekst(data.kategorier)}`;
+  }
+  $("rettelser-status").textContent = oppdatert ? `${oppdatert} oppdatert. Lukk oversikten og velg Lagre endringer.`
+    : hoppetOver ? "Ingen fasiter oppdatert." : "Velg minst én rettelse.";
+  if (hoppetOver) $("rettelser-status").textContent += ` ${hoppetOver} rader ble hoppet over fordi brettet er endret.`;
+}
+
 function visTekstoversikt() {
   const tekst = brettSomTekst(data.kategorier);
-  $("oversikt-tekst").value = tekst;
+  $("oversikt-tekst").value = tekst ? `${RETTELSESINSTRUKS}\n\n${tekst}` : "";
+  $("rettelser-tekst").value = "";
+  nullstillRettelsesvisning();
   $("oversikt-kopier").disabled = !tekst;
   $("oversikt-status").textContent = tekst ? "" : "Brettet har ingen kategorier ennå.";
-  $("faktasjekk").classList.toggle("skjult", !meg.faktasjekk);
-  if (!faktasjekker) {
-    faktaForslag = [];
-    $("fakta-resultat").replaceChildren();
-    $("fakta-bruk").classList.add("skjult");
-    const harRuter = faktaruter().length > 0;
-    $("fakta-start").disabled = !harRuter;
-    $("fakta-status").textContent = harRuter ? "" : "Ingen utfylte tekstspørsmål å faktasjekke.";
-  }
   $("tekstoversikt").showModal();
 }
 
@@ -871,8 +854,9 @@ async function kopierTekstoversikt() {
 // ---------- Hendelser ----------
 $("vis-tekstoversikt").onclick = visTekstoversikt;
 $("oversikt-kopier").onclick = kopierTekstoversikt;
-$("fakta-start").onclick = startFaktasjekk;
-$("fakta-bruk").onclick = brukFaktarettelser;
+$("rettelser-vis").onclick = visRettelser;
+$("rettelser-bruk").onclick = brukRettelser;
+$("rettelser-tekst").oninput = nullstillRettelsesvisning;
 $("vis-bibliotek").onclick = visBibliotek;
 $("bib-lagre").onclick = lagreIBibliotek;
 $("bib-navn").onkeydown = (e) => { if (e.key === "Enter") lagreIBibliotek(); };
