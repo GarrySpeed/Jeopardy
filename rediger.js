@@ -399,6 +399,7 @@ async function settInnBilde(aapen, id) {
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id })
     });
     if (aktivSp !== aapen) return;
+    if (aapen.tidligereBilder?.has(bildekilde(fil))) throw new Error("Velg et annet bilde enn det som ble brukt før fornyelsen.");
     aapen.kladd.fil = fil;
     aapen.kladd.bildekreditt = bildekreditt;
     delete aapen.kladd.bildeutsnitt;
@@ -424,6 +425,7 @@ async function velgFil(fil, type) {
   try {
     const sti = await lastOpp(fil);
     if (aktivSp !== aapen) return;
+    if (type === "bit" && aapen.tidligereBilder?.has(bildekilde(sti))) throw new Error("Velg en annen bildefil enn den som ble brukt før fornyelsen.");
     aapen.kladd.fil = sti;
     delete aapen.kladd.bildekreditt;
     delete aapen.kladd.bildeutsnitt;
@@ -440,6 +442,7 @@ function lukkSporsmal(lagreEndring) {
   if (lagreEndring) {
     if (!aktivSp || aktivSp.genererer || aktivSp.lasterOpp) return;
     const sp = aktivSp.kladd;
+    if (aktivSp.tidligereBilder?.size && !sp.fil) return alert("Velg et nytt bilde før du trykker Ferdig.");
     const lenke = $("s-spotify").value.trim();
     const id = lenke ? spotifyId(lenke) : "";
     if (id === null) {
@@ -697,8 +700,11 @@ async function kiForSporsmal() {
   const instruksjon = $("s-ki-instruks").value.trim();
   const status = $("s-ki-status");
   const vis = (tekst) => { status.textContent = tekst; status.classList.remove("skjult"); };
-  const unngaa = [...kat.sporsmal, { tekst: $("s-tekst").value, svar: $("s-svar").value }]
-    .filter((sp) => sp && (sp.tekst || sp.svar));
+  const unngaa = [
+    { tekst: $("s-tekst").value, svar: $("s-svar").value, sang: aapen.kladd.sang },
+    kat.sporsmal[aapen.s], ...kat.sporsmal.filter((_, i) => i !== aapen.s)
+  ].filter((sp) => sp && (sp.tekst || sp.svar || sp.sang))
+    .map(({ tekst, svar, sang }) => ({ tekst, svar, sang }));
   const boks = $("sp-modal").querySelector(".modal-boks");
   const felt = [...boks.querySelectorAll("input, textarea, button")].filter((el) => el.id !== "s-avbryt" && !el.disabled);
   felt.forEach((el) => { el.disabled = true; });
@@ -710,8 +716,18 @@ async function kiForSporsmal() {
     if (aktivSp !== aapen) return;
     const sp = kategorier?.[0]?.sporsmal?.[0];
     if (!sp?.tekst || !sp?.svar) throw new Error("KI-en ga ikke et fullstendig spørsmål.");
+    if (kat.type === "lyd" && !sp.fil) {
+      throw new Error("Fant ikke et nytt lydklipp. Spørsmålet og musikken er ikke endret. Prøv igjen.");
+    }
+    if (kat.type === "bit") {
+      aapen.tidligereBilder ??= new Set();
+      for (const fil of [kat.sporsmal[aapen.s]?.fil, aapen.kladd.fil]) {
+        if (bildekilde(fil)) aapen.tidligereBilder.add(bildekilde(fil));
+      }
+      $("s-bildesok").open = true;
+    }
     aapen.kladd = sp;
-    $("s-bildeord").value = sp.svar || "";
+    $("s-bildeord").value = (sp.svar || "").slice(0, 100);
     $("s-bildetreff").replaceChildren();
     $("s-bildesok-status").textContent = "";
     $("s-tekst").value = sp.tekst;
@@ -722,7 +738,8 @@ async function kiForSporsmal() {
     $("s-start").value = sp.start || "";
     $("s-lydfil").value = $("s-bildefil").value = "";
     visMedia();
-    vis(merknader?.length ? merknader.join(" ") : "Nytt spørsmål klart. Velg Ferdig for å bruke det.");
+    if (kat.type === "bit") vis("Nytt spørsmål klart. Søk etter eller last opp et nytt bilde.");
+    else vis(merknader?.length ? merknader.join(" ") : "Nytt spørsmål klart. Velg Ferdig for å bruke det.");
   } catch (e) {
     if (aktivSp === aapen) vis(e.message);
   } finally {

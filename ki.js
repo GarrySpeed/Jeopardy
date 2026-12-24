@@ -45,6 +45,10 @@ const MUSIKK_NIVA = {
 
 const STANDARD_POENG = [100, 200, 300, 400, 500];
 
+function unngaaForSporsmal(enkelt) {
+  return enkelt ? "Ikke gjenta eksisterende spørsmål, svar eller innspillinger: " + JSON.stringify(enkelt.unngaa) : "";
+}
+
 function tidligereSporsmal(kategorier) {
   const tidligere = kategorier.filter((k) => k.tidligere?.length)
     .map(({ navn, tidligere }) => ({ navn, tidligere }));
@@ -66,7 +70,7 @@ ${liste}
 ${tidligereSporsmal(kategorier)}
 
 ${NIVAER[niva]}
-${enkelt ? "Ikke gjenta eksisterende spørsmål eller svar: " + JSON.stringify(enkelt.unngaa) : ""}
+${unngaaForSporsmal(enkelt)}
 ${instruksjonForSporsmal(enkelt)}
 
 ${typer}
@@ -234,10 +238,11 @@ async function lagSporsmal(kategorier, lagreFil, niva = "middels", enkelt = null
 
   // Musikk: finn og lagre lydklipp. Sanger som ikke finnes, får ett nytt forsøk med en annen sang.
   const musikk = ferdige.filter((k) => k.type === "lyd");
+  const brukteSanger = new Set((enkelt?.unngaa || []).map((s) => normaliser(s.sang)).filter(Boolean));
   const hentKlipp = async (k, sp) => {
     try {
       const klipp = await finnLydklipp(sp._sang);
-      if (!klipp) return false;
+      if (!klipp || brukteSanger.has(normaliser(klipp.navn))) return false;
       sp.fil = await lagreFil(await lastNed(klipp.url), ".m4a");
       sp.sang = klipp.navn;
       return true;
@@ -251,13 +256,13 @@ async function lagSporsmal(kategorier, lagreFil, niva = "middels", enkelt = null
   if (mangler.length) {
     try {
       const brukt = musikk.flatMap((k) => k.sporsmal.map((sp) => `${sp._sang.artist} – ${sp._sang.tittel}`)).join("; ");
-      const instruks = `Disse sangene fant vi ikke som lydklipp: ${mangler.map(({ sp }) => `${sp._sang.artist} – ${sp._sang.tittel}`).join("; ")}.
+      const instruks = `Disse sangene var allerede brukt eller hadde ikke et brukbart lydklipp: ${mangler.map(({ sp }) => `${sp._sang.artist} – ${sp._sang.tittel}`).join("; ")}.
 Lag nye musikkspørsmål som erstatter dem. Bruk andre innspillinger som finnes på iTunes. Ikke bruk disse sangene: ${brukt}.
 ${NIVAER[niva]}
 ${TYPE_REGLER.lyd}
 Kategorienes emneavgrensninger: ${JSON.stringify(musikk.map(({ navn, beskrivelse }) => ({ navn, beskrivelse })))}
 ${tidligereSporsmal(kategorier.filter((k) => k.type === "lyd"))}
-${enkelt ? "Ikke gjenta eksisterende spørsmål eller svar: " + JSON.stringify(enkelt.unngaa) : ""}
+${unngaaForSporsmal(enkelt)}
 ${instruksjonForSporsmal(enkelt)}
 Svar BARE med JSON: {"sporsmal":[${mangler.map(({ k, sp }) => `{"kategori":"${k.navn.replace(/"/g, "'")}","poeng":${sp.poeng},"tekst":"...","svar":"...","sang":{"artist":"...","tittel":"..."}}`).join(",")}]}`;
       const { sporsmal: nye } = await sporKiMedJson(t, instruks, "sporsmal");

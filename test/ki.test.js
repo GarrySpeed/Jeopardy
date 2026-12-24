@@ -74,6 +74,43 @@ test('tar med valgfri instruksjon for bare det ene spørsmålet', async () => {
   assert.deepEqual(resultat.kategorier[0].sporsmal, [ny]);
 });
 
+test('fornyer musikkspørsmålet med en annen innspilling', async () => {
+  const artist = 'Testartist';
+  const gammel = 'Gammel sang';
+  const ny = 'Ny sang';
+  const sp = (tittel) => ({ poeng: 100, tekst: 'Hva heter sangen?', svar: tittel, sang: { artist, tittel } });
+  let kiKall = 0;
+  let nedlastinger = 0;
+  global.fetch = async (adresse, options) => {
+    const url = new URL(adresse);
+    if (url.hostname === 'generativelanguage.googleapis.com') {
+      const prompt = JSON.parse(options.body).contents[0].parts[0].text;
+      assert.ok(prompt.includes(`${artist} – ${gammel}`));
+      const svar = ++kiKall === 1 ? { kategorier: [{ navn: 'Musikk', sporsmal: [sp(gammel)] }] }
+        : { sporsmal: [{ kategori: 'Musikk', ...sp(ny) }] };
+      return Response.json({ candidates: [{ content: { parts: [{ text: JSON.stringify(svar) }] } }] });
+    }
+    if (url.hostname === 'itunes.apple.com') {
+      const tittel = url.searchParams.get('term').includes(gammel) ? gammel : ny;
+      return Response.json({ results: [{ artistName: artist, trackName: tittel, previewUrl: `https://example.org/${encodeURIComponent(tittel)}` }] });
+    }
+    assert.equal(decodeURIComponent(url.pathname), '/' + ny);
+    nedlastinger++;
+    return new Response('nytt klipp');
+  };
+  const resultat = await lagSporsmal([{ navn: 'Musikk', type: 'lyd' }], (data, ext) => {
+    assert.equal(data.toString(), 'nytt klipp');
+    assert.equal(ext, '.m4a');
+    return 'media/ny.m4a';
+  }, 'middels', { poeng: 100, unngaa: [{ svar: gammel, sang: `${artist} – ${gammel}` }] });
+  assert.equal(kiKall, 2);
+  assert.equal(nedlastinger, 1);
+  assert.deepEqual(resultat.merknader, []);
+  assert.deepEqual(resultat.kategorier[0].sporsmal[0], {
+    poeng: 100, tekst: 'Hva heter sangen?', svar: ny, start: 0, fil: 'media/ny.m4a', sang: `${artist} – ${ny}`
+  });
+});
+
 test('prøver igjen hvis KI-svaret ikke kan leses og avviser ufullstendige kategorier', async () => {
   const kall = simuler((prompt, nr) => {
     if (nr === 1) return '{"kategorier": uleselig}';

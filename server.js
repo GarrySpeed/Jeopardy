@@ -387,7 +387,8 @@ async function api(req, res, sti) {
           instruksjon: typeof enkelt.instruksjon === "string" ? enkelt.instruksjon.trim().slice(0, 600) : "",
           unngaa: (Array.isArray(enkelt.unngaa) ? enkelt.unngaa : []).slice(0, 8).map((s) => ({
             tekst: String(s?.tekst || "").slice(0, 400),
-            svar: String(s?.svar || "").slice(0, 200)
+            svar: String(s?.svar || "").slice(0, 200),
+            sang: typeof s?.sang === "string" ? s.sang.trim().slice(0, 300) || undefined : undefined
           }))
         }));
       } catch (e) {
