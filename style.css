@@ -235,7 +235,10 @@ a.knapp { text-decoration: none; display: inline-block; }
 .bildetreff { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
 .bildetreff button { display: grid; align-content: start; gap: 4px; overflow-wrap: anywhere; }
 .bildetreff img { width: 100%; height: 90px; object-fit: contain; }
-#s-bilde-vis img { display: block; max-width: 100%; max-height: 260px; margin: 0 auto; border-radius: 8px; border: 2px solid #ffd43b; }
+.bit-ramme.bilde-forhandsvisning { width: min(100%, 360px); }
+.bilde-forhandsvisning.kan-panorere { cursor: grab; touch-action: none; }
+.bilde-forhandsvisning.kan-panorere:active { cursor: grabbing; }
+#s-bildejustering input[type="range"] { padding: 0; }
 .tomt-bilde { text-align: center; padding: 30px; border: 2px dashed rgba(255,255,255,.3); border-radius: 8px; color: #aaa; }
 .skjema .knapperad { justify-content: center; }
 

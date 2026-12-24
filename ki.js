@@ -25,7 +25,7 @@ const TYPE_REGLER = {
   - "svar" er svaret, og kan gjerne ta med sang og artist i parentes.
   - Ikke bruk samme sang i flere spørsmål.`,
   bit: `Bildespørsmål: et bilde blir vist bit for bit, og deltakerne skal gjette hva det viser. Hvert spørsmål har "poeng", "tekst" og "svar".
-  - Velg et tema som kan illustreres med et bilde. Spilllederen velger bildet selv.
+  - Skriv bare spørsmål og svar til et tema som kan illustreres. Ikke generer eller inkluder bilder, bildefiler eller bildelenker. Spilllederen velger bildet selv.
   - "tekst" er spørsmålet, for eksempel «Hva viser bildet?».
   - "svar" er kort.`
 };

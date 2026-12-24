@@ -255,9 +255,9 @@ function aapneSporsmal(k, s) {
     else if (kat.type === "bit") $("s-tekst").placeholder = "For eksempel: Hvilken julefilm er dette?";
     else $("s-tekst").placeholder = "";
   }
+  $("sp-modal").querySelectorAll("input, textarea, button").forEach((el) => { el.disabled = false; });
   visMedia();
   $("sp-modal").classList.remove("skjult");
-  $("sp-modal").querySelectorAll("input, textarea, button").forEach((el) => { el.disabled = false; });
   $("s-ki").classList.toggle("skjult", !meg.ki);
   $("s-ki-status").classList.add("skjult");
   $("s-tekst").focus();
@@ -286,14 +286,66 @@ function visMedia() {
   $("s-lyd-vis").innerHTML = lydFil && !id ? `<audio controls src="${esc(lydFil)}"></audio>` : "";
   $("s-lyd-status").textContent = id ? "Spillet bruker Spotify-låten."
     : lydFil ? "Spillet bruker lydfilen." : "Ingen musikk er lagt inn ennå.";
-  const bilde = sp.fil && !lydFil ? sp.fil : "";
-  $("s-bilde-vis").innerHTML = bilde ? `<img src="${esc(bilde)}" alt="">` : `<div class="tomt-bilde">Ikke noe bilde ennå</div>`;
+  const bilde = !lydFil && bildekilde(sp.fil);
+  $("s-bilde-vis").innerHTML = bilde
+    ? `<div class="bit-ramme bilde-forhandsvisning"><img src="${esc(bilde)}" alt="Forhåndsvisning" draggable="false" referrerpolicy="no-referrer"></div>`
+    : '<div class="tomt-bilde">Ikke noe bilde ennå</div>';
+  $("s-bildejustering").classList.toggle("skjult", !bilde);
+  if (bilde) {
+    const img = $("s-bilde-vis").querySelector("img");
+    img.onerror = () => {
+      if (!img.isConnected) return;
+      $("s-bilde-vis").textContent = "Kunne ikke vise bildet. Velg et annet bilde eller prøv igjen.";
+      $("s-bildejustering").classList.add("skjult");
+    };
+    draBilde(img.parentElement);
+  }
   if (bilde && sp.bildekreditt) {
     const kreditt = document.createElement("small");
     kreditt.className = "bildekreditt";
-    kreditt.textContent = sp.bildekreditt;
     $("s-bilde-vis").append(kreditt);
   }
+  oppdaterBildeutsnitt();
+}
+
+function oppdaterBildeutsnitt() {
+  const sp = aktivSp.kladd;
+  const ramme = $("s-bilde-vis").querySelector(".bilde-forhandsvisning");
+  if (!ramme) return;
+  const { zoom, x, y } = normaliserBildeutsnitt(sp.bildeutsnitt);
+  $("s-bilde-zoom").value = zoom;
+  $("s-bilde-x").value = x;
+  $("s-bilde-y").value = y;
+  $("s-bilde-x").disabled = $("s-bilde-y").disabled = zoom === 100;
+  ramme.classList.toggle("kan-panorere", zoom > 100);
+  visBildeutsnitt(ramme.firstElementChild, sp.bildeutsnitt);
+  const kreditt = $("s-bilde-vis").querySelector(".bildekreditt");
+  if (kreditt) kreditt.textContent = bildeOpphav(sp.bildekreditt, sp.bildeutsnitt);
+}
+
+function endreBildeutsnitt(utsnitt) {
+  if (!aktivSp || aktivSp.genererer || aktivSp.lasterOpp) return;
+  const nytt = normaliserBildeutsnitt(utsnitt);
+  if (nytt.zoom === 100) delete aktivSp.kladd.bildeutsnitt;
+  else aktivSp.kladd.bildeutsnitt = nytt;
+  oppdaterBildeutsnitt();
+}
+
+function draBilde(ramme) {
+  let start;
+  ramme.onpointerdown = (e) => {
+    if (!e.isPrimary || e.button !== 0 || !ramme.classList.contains("kan-panorere")) return;
+    start = { id: e.pointerId, px: e.clientX, py: e.clientY, ...normaliserBildeutsnitt(aktivSp.kladd.bildeutsnitt) };
+    ramme.setPointerCapture(e.pointerId);
+  };
+  ramme.onpointermove = (e) => {
+    if (!start || start.id !== e.pointerId) return;
+    const margin = (start.zoom - 100) / 200;
+    endreBildeutsnitt({ zoom: start.zoom,
+      x: start.x + (e.clientX - start.px) * 100 / (ramme.firstElementChild.clientWidth * margin),
+      y: start.y + (e.clientY - start.py) * 100 / (ramme.firstElementChild.clientHeight * margin) });
+  };
+  ramme.onlostpointercapture = () => { start = null; };
 }
 
 async function bildeKall(sti, valg) {
@@ -348,6 +400,7 @@ async function settInnBilde(aapen, id) {
     if (aktivSp !== aapen) return;
     aapen.kladd.fil = fil;
     aapen.kladd.bildekreditt = bildekreditt;
+    delete aapen.kladd.bildeutsnitt;
     $("s-bildefil").value = "";
     $("s-bildetreff").replaceChildren();
     visMedia();
@@ -372,6 +425,7 @@ async function velgFil(fil, type) {
     if (aktivSp !== aapen) return;
     aapen.kladd.fil = sti;
     delete aapen.kladd.bildekreditt;
+    delete aapen.kladd.bildeutsnitt;
     if (type === "lyd") { aktivSp.kladd.spotify = ""; $("s-spotify").value = ""; }
   } catch (e) {
     if (aktivSp === aapen) alert(e.message);
@@ -990,12 +1044,18 @@ $("s-spotify").onchange = () => {
 $("s-lydfil").onchange = (e) => velgFil(e.target.files[0], "lyd");
 $("s-bildefil").onchange = (e) => velgFil(e.target.files[0], "bit");
 $("s-sok-bilder").onclick = sokEtterBilder;
+for (const felt of ["zoom", "x", "y"]) {
+  $("s-bilde-" + felt).oninput = (e) => endreBildeutsnitt({ ...aktivSp.kladd.bildeutsnitt, [felt]: Number(e.target.value) });
+}
+$("s-nullstill-bilde").onclick = () => endreBildeutsnitt(null);
 $("s-bildeord").onkeydown = (e) => {
   if (e.key === "Enter") { e.preventDefault(); sokEtterBilder(); }
 };
 $("s-fjern-media").onclick = () => {
+  if (!aktivSp || aktivSp.genererer || aktivSp.lasterOpp) return;
   delete aktivSp.kladd.fil;
   delete aktivSp.kladd.bildekreditt;
+  delete aktivSp.kladd.bildeutsnitt;
   aktivSp.kladd.spotify = "";
   $("s-spotify").value = "";
   visMedia();

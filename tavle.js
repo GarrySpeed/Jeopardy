@@ -79,22 +79,24 @@ function tegnSporsmal(a) {
   if (a.svarVist && a.bildekreditt) {
     const kreditt = document.createElement("small");
     kreditt.className = "bildekreditt";
-    kreditt.textContent = a.bildekreditt;
+    kreditt.textContent = bildeOpphav(a.bildekreditt, a.bildeutsnitt);
     $("m-svar").append(kreditt);
   }
   $("m-svar").classList.toggle("skjult", !a.svarVist);
 
   const media = $("m-media");
   const nokkel = `${a.k}-${a.s}`;
-  if (a.type === "bit" && a.bilde) {
+  const bilde = a.type === "bit" && bildekilde(a.bilde);
+  if (bilde) {
     if (bildeNokkel !== nokkel) {
       bildeNokkel = nokkel;
       media.innerHTML = `
         <div class="bit-ramme">
-          <img src="/${esc(a.bilde)}" alt="">
+          <img id="bit-bilde" src="${esc(bilde)}" alt="" referrerpolicy="no-referrer">
           <div class="bit-rutenett" id="bit-rutenett"
             style="grid-template-columns:repeat(${a.kolonner},1fr);grid-template-rows:repeat(${a.rader},1fr)"></div>
         </div>`;
+      visBildeutsnitt($("bit-bilde"), a.bildeutsnitt);
       const nett = $("bit-rutenett");
       for (let i = 0; i < a.kolonner * a.rader; i++) {
         const b = document.createElement("div");

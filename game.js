@@ -187,7 +187,7 @@ async function aapne(k, s) {
   if (kat.type === "bit" && sp.bildekreditt) {
     const kreditt = document.createElement("small");
     kreditt.className = "bildekreditt";
-    kreditt.textContent = sp.bildekreditt;
+    kreditt.textContent = bildeOpphav(sp.bildekreditt, sp.bildeutsnitt);
     $("m-svar").append(kreditt);
   }
   $("m-svar").classList.add("skjult");
@@ -266,11 +266,11 @@ function lagSpotify(media, v) {
 async function lagBit(k, s) {
   const media = $("m-media");
   const sp = KATEGORIER[k].sporsmal[s];
-  if (!sp.fil) return visMangler(media, "Ikke noe bilde er lagt inn for dette spørsmålet.");
-  const src = sp.fil;
+  const src = bildekilde(sp.fil);
+  if (!src) return visMangler(media, "Ikke noe bilde er lagt inn for dette spørsmålet.");
   media.innerHTML = `
     <div class="bit-ramme">
-      <img id="bit-bilde" src="${esc(src)}" alt="">
+      <img id="bit-bilde" src="${esc(src)}" alt="" referrerpolicy="no-referrer">
       <div class="bit-rutenett" id="bit-rutenett"
         style="grid-template-columns:repeat(${BIT_KOLONNER},1fr);grid-template-rows:repeat(${BIT_RADER},1fr)"></div>
     </div>
@@ -287,6 +287,7 @@ async function lagBit(k, s) {
     b.textContent = "🎄";
     nett.appendChild(b);
   }
+  visBildeutsnitt($("bit-bilde"), sp.bildeutsnitt);
   $("bit-bilde").onerror = () => visMangler(media, "Fant ikke bildet for dette spørsmålet.");
   $("neste-bit").onclick = visNesteBit;
   $("alle-bit").onclick = visAlleBiter;

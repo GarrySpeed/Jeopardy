@@ -178,6 +178,13 @@
       <div id="s-bilde" class="medie-del">
         <h3>🖼 Bilde</h3>
         <div id="s-bilde-vis"></div>
+        <div id="s-bildejustering" class="skjult">
+          <p class="hjelp">Zoom inn og dra bildet for å velge utsnitt. Du kan også bruke skyveknappene.</p>
+          <label>Zoom <input type="range" id="s-bilde-zoom" min="100" max="300" step="1"></label>
+          <label>Vannrett <input type="range" id="s-bilde-x" min="-100" max="100" step="1"></label>
+          <label>Loddrett <input type="range" id="s-bilde-y" min="-100" max="100" step="1"></label>
+          <button type="button" id="s-nullstill-bilde" class="knapp sekundar liten">Nullstill utsnitt</button>
+        </div>
         <details id="s-bildesok">
           <summary>Søk etter bilde på nettet</summary>
           <label>Søkeord på Wikimedia Commons <input type="search" id="s-bildeord" maxlength="100"></label>
@@ -200,6 +207,7 @@
   </div>
 
   <script src="/questions.js"></script>
+  <script src="/bildevisning.js"></script>
   <script src="/rediger.js"></script>
 </body>
 </html>

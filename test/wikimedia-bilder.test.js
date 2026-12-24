@@ -3,7 +3,6 @@ const assert = require('node:assert/strict');
 const { sokBilder, hentBilde } = require('../wikimedia-bilder');
 const { lagSporsmal } = require('../ki');
 
-const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xd9]);
 function treff(pageid, navn, endringer = {}) {
   return { pageid, ns: 6, title: `File:${navn}.jpg`, index: pageid, imageinfo: [{
     mime: 'image/jpeg', metadata: [],
@@ -45,19 +44,18 @@ test('prøver tittelsøk når Commons er for opptatt til vanlig søk', async (t)
   assert.deepEqual(sok, ['Eiffel Tower', 'intitle:"Eiffel Tower"']);
 });
 
-test('henter kun valgt Commons-bilde og validerer bildedata', async (t) => {
+test('velger et godkjent Commons-bilde uten å laste ned eller lagre en kopi', async (t) => {
   let gyldig = true;
   simuler(t, async (adresse, valg) => {
     assert.equal(valg.redirect, 'error');
     const url = new URL(adresse);
-    if (url.hostname === 'commons.wikimedia.org') {
-      assert.equal(url.searchParams.get('pageids'), '7');
-      return Response.json({ query: { pages: [treff(7, 'Eiffel Tower')] } });
-    }
-    assert.equal(url.href, 'https://thumb.wikimedia.org/7.jpg');
-    return new Response(gyldig ? jpeg : 'ikke JPEG', { headers: { 'Content-Type': 'image/jpeg' } });
+    assert.equal(url.hostname, 'commons.wikimedia.org');
+    assert.equal(url.searchParams.get('pageids'), '7');
+    return Response.json({ query: { pages: [treff(gyldig ? 7 : 9, 'Eiffel Tower')] } });
   });
-  assert.deepEqual((await hentBilde(7)).bilde, jpeg);
+  const bilde = await hentBilde(7);
+  assert.equal(bilde.bildeUrl, 'https://thumb.wikimedia.org/7.jpg');
+  assert.match(bilde.kreditt, /Foto & Co · CC BY 4.0/);
   gyldig = false;
   assert.equal(await hentBilde(7), null);
 });
@@ -68,12 +66,11 @@ test('lager bildespørsmål uten automatisk bildesøk', async (t) => {
   t.after(() => { if (gammel == null) delete process.env.GEMINI_API_KEY; else process.env.GEMINI_API_KEY = gammel; });
   simuler(t, async (adresse) => {
     assert.equal(new URL(adresse).hostname, 'generativelanguage.googleapis.com');
-    const text = JSON.stringify({ kategorier: [{ navn: 'Landemerker', sporsmal: [{ poeng: 100, tekst: 'Hvilket tårn er dette?', svar: 'Eiffeltårnet' }] }] });
+    const text = JSON.stringify({ kategorier: [{ navn: 'Landemerker', sporsmal: [{ poeng: 100, tekst: 'Hvilket tårn er dette?', svar: 'Eiffeltårnet', fil: 'media/feil.jpg', bildeUrl: 'https://example.org/bilde.jpg' }] }] });
     return Response.json({ candidates: [{ content: { parts: [{ text }] } }] });
   });
   const { kategorier, merknader } = await lagSporsmal([{ navn: 'Landemerker', type: 'bit' }],
     () => assert.fail('Skal ikke lagre bilde'), 'middels', { poeng: 100, unngaa: [] });
   assert.deepEqual(merknader, []);
-  assert.equal(kategorier[0].sporsmal[0].fil, undefined);
-  assert.equal(kategorier[0].sporsmal[0].svar, 'Eiffeltårnet');
+  assert.deepEqual(kategorier[0].sporsmal[0], { poeng: 100, tekst: 'Hvilket tårn er dette?', svar: 'Eiffeltårnet' });
 });

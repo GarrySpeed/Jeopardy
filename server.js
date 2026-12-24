@@ -52,7 +52,7 @@ const TYPER = {
   ".mp3": "audio/mpeg", ".m4a": "audio/mp4", ".wav": "audio/wav", ".ogg": "audio/ogg"
 };
 // Filer alle kan hente, filer som krever innlogget bruker, og filer bare for administrator.
-const OFFENTLIGE = new Set(["start.html", "tavle.html", "tavle.js", "innlogging.js", "innlogging.css", "style.css"]);
+const OFFENTLIGE = new Set(["start.html", "tavle.html", "tavle.js", "innlogging.js", "innlogging.css", "style.css", "bildevisning.js"]);
 const FOR_BRUKERE = new Set(["index.html", "game.js"]);
 const FOR_ALLE_INNLOGGEDE = new Set(["rediger.html", "rediger.js", "questions.js"]);
 
@@ -233,6 +233,7 @@ function lagTavle(bruker) {
       poeng: sp.poeng, tekst: sp.tekst || "", svarVist: !!a.svarVist,
       svar: a.svarVist ? sp.svar || "" : null,
       bilde: kat.type === "bit" ? sp.fil || null : null,
+      bildeutsnitt: kat.type === "bit" ? sp.bildeutsnitt || null : null,
       bildekreditt: a.svarVist && kat.type === "bit" ? sp.bildekreditt || null : null,
       biter: Array.isArray(a.biter) ? a.biter.filter(Number.isInteger) : [],
       kolonner: 6, rader: 4
@@ -495,14 +496,7 @@ async function api(req, res, sti) {
         if (!Number.isSafeInteger(id) || id <= 0) return svarJson(res, 400, { feil: "Velg et bilde fra trefflisten." });
         const foto = await hentBilde(id);
         if (!foto) return svarJson(res, 404, { feil: "Bildet kunne ikke hentes. Velg et annet treff." });
-        const mappe = mal ? OPPLASTET : brukerMappe(bruker);
-        if (!mal && mappeStorrelse(mappe) + foto.bilde.length > KVOTE) {
-          return svarJson(res, 413, { feil: "Du har brukt opp plassen til opplastede filer." });
-        }
-        fs.mkdirSync(mappe, { recursive: true });
-        const navn = crypto.randomBytes(8).toString("hex") + ".jpg";
-        fs.writeFileSync(path.join(mappe, navn), foto.bilde);
-        return svarJson(res, 200, { fil: "media/opplastet/" + (mal ? "" : bruker + "/") + navn, bildekreditt: foto.kreditt });
+        return svarJson(res, 200, { fil: foto.bildeUrl, bildekreditt: foto.kreditt });
       } catch {
         return svarJson(res, 502, { feil: "Kunne ikke hente bildetreffet nå. Prøv igjen." });
       }
@@ -515,14 +509,17 @@ async function api(req, res, sti) {
         return svarJson(res, 400, { feil: "Bare bilder og lydfiler kan lastes opp." });
       }
       const mappe = mal ? OPPLASTET : brukerMappe(bruker);
-      const storrelse = Number(req.headers["content-length"]) || 0;
-      if (!mal && mappeStorrelse(mappe) + storrelse > KVOTE) {
-        return svarJson(res, 413, { feil: `Du har brukt opp plassen din (${KVOTE / 1024 / 1024} MB). Bruk mindre filer, eller Spotify for musikk.` });
-      }
       const data = await lesKropp(req, MAKS_FIL);
-      fs.mkdirSync(mappe, { recursive: true });
-      const filnavn = crypto.randomBytes(8).toString("hex") + ext;   // navnet røper ikke svaret
-      fs.writeFileSync(path.join(mappe, filnavn), data);
+      const bilde = TYPER[ext].startsWith("image/");
+      const filnavn = (bilde ? crypto.createHash("sha256").update(data).digest("hex") : crypto.randomBytes(8).toString("hex")) + ext;
+      const maal = path.join(mappe, filnavn);
+      if (!bilde || !fs.existsSync(maal)) {
+        if (!mal && mappeStorrelse(mappe) + data.length > KVOTE) {
+          return svarJson(res, 413, { feil: `Du har brukt opp plassen din (${KVOTE / 1024 / 1024} MB). ${bilde ? "Bruk et mindre bilde, eller velg et bilde fra Wikimedia Commons uten å bruke lagringsplass." : "Bruk en mindre lydfil, eller Spotify for musikk."}` });
+        }
+        fs.mkdirSync(mappe, { recursive: true });
+        fs.writeFileSync(maal, data);
+      }
       return svarJson(res, 200, { fil: "media/opplastet/" + (mal ? "" : bruker + "/") + filnavn });
     }
 

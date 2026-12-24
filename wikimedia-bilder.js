@@ -1,5 +1,4 @@
 const AGENT = 'Jeopardy/1.0 (https://github.com/GarrySpeed/Jeopardy)';
-const MAKS_BYTES = 5 * 1024 * 1024;
 const generert = /ai[- ]generated|ai[- ]art\b|artificial intelligence|midjourney|stable diffusion|dall[ -]?e\b|generative ai|comfyui|chatgpt|ki[- ]generert/i;
 
 function renTekst(verdi) {
@@ -31,24 +30,6 @@ function kandidat(side) {
     || urlHos(info.url, 'upload.wikimedia.org');
   if (!sideUrl || !bildeUrl || opphav.length > 300) return null;
   return { id: side.pageid, tittel, bildeUrl, kreditt: [tittel, opphav, lisens, lisensUrl, sideUrl].filter(Boolean).join(' · ') };
-}
-
-async function lastFoto(url, signal) {
-  const svar = await fetch(url, { signal, redirect: 'error', headers: { 'User-Agent': AGENT } });
-  if (!svar.ok || !/^image\/jpeg(?:;|$)/i.test(svar.headers.get('content-type') || '') ||
-      Number(svar.headers.get('content-length')) > MAKS_BYTES || !svar.body) {
-    await svar.body?.cancel();
-    return null;
-  }
-  const deler = [];
-  let bytes = 0;
-  for await (const del of svar.body) {
-    bytes += del.length;
-    if (bytes > MAKS_BYTES) return null;
-    deler.push(del);
-  }
-  const bilde = Buffer.concat(deler);
-  return bilde.length > 3 && bilde[0] === 0xff && bilde[1] === 0xd8 && bilde[2] === 0xff ? bilde : null;
 }
 
 async function commons(parametere, signal) {
@@ -84,10 +65,7 @@ async function sokBilder(tekst) {
 async function hentBilde(id) {
   const signal = AbortSignal.timeout(15000);
   const [side] = await commons({ pageids: String(id) }, signal);
-  const treff = side?.pageid === id && side.ns === 6 ? kandidat(side) : null;
-  if (!treff) return null;
-  const bilde = await lastFoto(treff.bildeUrl, signal);
-  return bilde ? { bilde, kreditt: treff.kreditt } : null;
+  return side?.pageid === id && side.ns === 6 ? kandidat(side) : null;
 }
 
 module.exports = { sokBilder, hentBilde };
