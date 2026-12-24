@@ -51,6 +51,10 @@ function tidligereSporsmal(kategorier) {
   return tidligere.length ? "Lag nye spørsmål. Ikke gjenta disse spørsmålene eller svarene: " + JSON.stringify(tidligere) : "";
 }
 
+function instruksjonForSporsmal(enkelt) {
+  return enkelt?.instruksjon ? "Ønske for dette spørsmålet: " + JSON.stringify(enkelt.instruksjon) + ". Følg ønsket så langt det passer med kategorien, spørsmålstypen og reglene." : "";
+}
+
 function lagInstruks(kategorier, niva, enkelt) {
   const liste = kategorier.map((k, i) => `${i + 1}. «${k.navn}»${k.undertittel ? ` (${k.undertittel})` : ""} – type: ${k.type}${k.beskrivelse ? "\n   Emneavgrensning: " + JSON.stringify(k.beskrivelse) : ""}`).join("\n");
   const typer = [...new Set(kategorier.map((k) => k.type))]
@@ -63,6 +67,7 @@ ${tidligereSporsmal(kategorier)}
 
 ${NIVAER[niva]}
 ${enkelt ? "Ikke gjenta eksisterende spørsmål eller svar: " + JSON.stringify(enkelt.unngaa) : ""}
+${instruksjonForSporsmal(enkelt)}
 
 ${typer}
 
@@ -253,6 +258,7 @@ ${TYPE_REGLER.lyd}
 Kategorienes emneavgrensninger: ${JSON.stringify(musikk.map(({ navn, beskrivelse }) => ({ navn, beskrivelse })))}
 ${tidligereSporsmal(kategorier.filter((k) => k.type === "lyd"))}
 ${enkelt ? "Ikke gjenta eksisterende spørsmål eller svar: " + JSON.stringify(enkelt.unngaa) : ""}
+${instruksjonForSporsmal(enkelt)}
 Svar BARE med JSON: {"sporsmal":[${mangler.map(({ k, sp }) => `{"kategori":"${k.navn.replace(/"/g, "'")}","poeng":${sp.poeng},"tekst":"...","svar":"...","sang":{"artist":"...","tittel":"..."}}`).join(",")}]}`;
       const { sporsmal: nye } = await sporKiMedJson(t, instruks, "sporsmal");
       await iRekke(mangler.map(({ k, sp }, i) => async () => {

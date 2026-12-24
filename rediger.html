@@ -161,7 +161,12 @@
       <label>Spørsmål (vises for lagene) <textarea id="s-tekst" rows="2"></textarea></label>
       <label>Svar <input type="text" id="s-svar"></label>
       <p id="s-kilde-felt" class="hjelp skjult"><a id="s-kilde" target="_blank" rel="noopener noreferrer">Åpne kilden til fasiten</a></p>
-      <button type="button" id="s-ki" class="knapp sekundar liten skjult">Generer nytt spørsmål</button>
+      <div id="s-ki-felt" class="skjult">
+        <label>Instruksjon til KI (valgfritt)
+          <textarea id="s-ki-instruks" rows="2" maxlength="600" placeholder="For eksempel: Lag et spørsmål om en norsk julefilm"></textarea>
+        </label>
+        <button type="button" id="s-ki" class="knapp sekundar liten">Generer nytt spørsmål</button>
+      </div>
       <p id="s-ki-status" class="lagre-status skjult" role="status"></p>
 
       <div id="s-lyd" class="medie-del">

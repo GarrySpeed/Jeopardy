@@ -60,6 +60,20 @@ test('fornyer en enkelt rute med valgt poengverdi', async () => {
   assert.deepEqual(resultat.kategorier[0].sporsmal, [ny]);
 });
 
+test('tar med valgfri instruksjon for bare det ene spørsmålet', async () => {
+  const instruksjon = 'Spør om en norsk julefilm';
+  const ny = sporsmal[0];
+  simuler((prompt, nr) => {
+    assert.ok(prompt.includes('Ønske for dette spørsmålet: ' + JSON.stringify(instruksjon)));
+    if (nr === 1) return 'uleselig';
+    return { kategorier: [{ navn: kategorier[0].navn, sporsmal: [ny] }] };
+  });
+  const resultat = await lagSporsmal([kategorier[0]], ingenMedier, 'middels', {
+    poeng: 100, unngaa: [], instruksjon
+  });
+  assert.deepEqual(resultat.kategorier[0].sporsmal, [ny]);
+});
+
 test('prøver igjen hvis KI-svaret ikke kan leses og avviser ufullstendige kategorier', async () => {
   const kall = simuler((prompt, nr) => {
     if (nr === 1) return '{"kategorier": uleselig}';

@@ -258,7 +258,8 @@ function aapneSporsmal(k, s) {
   $("sp-modal").querySelectorAll("input, textarea, button").forEach((el) => { el.disabled = false; });
   visMedia();
   $("sp-modal").classList.remove("skjult");
-  $("s-ki").classList.toggle("skjult", !meg.ki);
+  $("s-ki-instruks").value = "";
+  $("s-ki-felt").classList.toggle("skjult", !meg.ki);
   $("s-ki-status").classList.add("skjult");
   $("s-tekst").focus();
 }
@@ -693,6 +694,7 @@ async function kiForSporsmal() {
   const poeng = Math.max(0, Number($("s-poeng").value) || 0);
   if (!Number.isSafeInteger(poeng)) return alert("Skriv inn en gyldig poengverdi.");
   if (!kat.navn.trim()) return alert("Gi kategorien et navn først.");
+  const instruksjon = $("s-ki-instruks").value.trim();
   const status = $("s-ki-status");
   const vis = (tekst) => { status.textContent = tekst; status.classList.remove("skjult"); };
   const unngaa = [...kat.sporsmal, { tekst: $("s-tekst").value, svar: $("s-svar").value }]
@@ -704,7 +706,7 @@ async function kiForSporsmal() {
   vis("Lager nytt spørsmål …");
   try {
     const { kategorier, merknader } = await sporKi([{ navn: kat.navn, undertittel: kat.undertittel,
-      beskrivelse: kat.beskrivelse, type: kat.type }], $("k-niva").value, { poeng, unngaa });
+      beskrivelse: kat.beskrivelse, type: kat.type }], $("k-niva").value, { poeng, unngaa, instruksjon });
     if (aktivSp !== aapen) return;
     const sp = kategorier?.[0]?.sporsmal?.[0];
     if (!sp?.tekst || !sp?.svar) throw new Error("KI-en ga ikke et fullstendig spørsmål.");
