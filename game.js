@@ -184,6 +184,12 @@ async function aapne(k, s) {
   $("m-poeng").textContent = sp.poeng + " poeng";
   $("m-tekst").textContent = sp.tekst;
   $("m-svar").textContent = sp.svar;
+  if (kat.type === "bit" && sp.bildekreditt) {
+    const kreditt = document.createElement("small");
+    kreditt.className = "bildekreditt";
+    kreditt.textContent = sp.bildekreditt;
+    $("m-svar").append(kreditt);
+  }
   $("m-svar").classList.add("skjult");
   $("m-poengvalg").classList.add("skjult");
   $("m-kontroll").innerHTML = `<button class="knapp" id="vis-svar">Vis svar</button>`;

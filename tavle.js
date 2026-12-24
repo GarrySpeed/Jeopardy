@@ -76,6 +76,12 @@ function tegnSporsmal(a) {
   $("m-poeng").textContent = a.poeng + " poeng";
   $("m-tekst").textContent = a.tekst;
   $("m-svar").textContent = a.svar || "";
+  if (a.svarVist && a.bildekreditt) {
+    const kreditt = document.createElement("small");
+    kreditt.className = "bildekreditt";
+    kreditt.textContent = a.bildekreditt;
+    $("m-svar").append(kreditt);
+  }
   $("m-svar").classList.toggle("skjult", !a.svarVist);
 
   const media = $("m-media");

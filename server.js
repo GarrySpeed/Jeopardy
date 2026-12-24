@@ -232,6 +232,7 @@ function lagTavle(bruker) {
       poeng: sp.poeng, tekst: sp.tekst || "", svarVist: !!a.svarVist,
       svar: a.svarVist ? sp.svar || "" : null,
       bilde: kat.type === "bit" ? sp.fil || null : null,
+      bildekreditt: a.svarVist && kat.type === "bit" ? sp.bildekreditt || null : null,
       biter: Array.isArray(a.biter) ? a.biter.filter(Number.isInteger) : [],
       kolonner: 6, rader: 4
     };
@@ -366,9 +367,6 @@ async function api(req, res, sti) {
         .filter((k) => k.navn);
       if (!kategorier.length || kategorier.length > 8) return svarJson(res, 400, { feil: "Skriv inn mellom 1 og 8 kategorier." });
       if (enkelt != null && kategorier.length !== 1) return svarJson(res, 400, { feil: "Velg én kategori for enkeltspørsmålet." });
-      if (kategorier.some((k) => k.type === "bit") && !ki.kanLageBilder()) {
-        return svarJson(res, 400, { feil: "Bildespørsmål krever OPENAI_API_KEY på serveren." });
-      }
       if (forMangeKi("admin")) {
         return svarJson(res, 429, { feil: `Du kan lage spørsmål ${KI_PER_DOGN} ganger per døgn. Prøv igjen i morgen.` });
       }

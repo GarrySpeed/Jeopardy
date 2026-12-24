@@ -1,7 +1,8 @@
 // Lager Jeopardy-spørsmål med en KI-tjeneste.
 // Tekst: GEMINI_API_KEY, ANTHROPIC_API_KEY eller OPENAI_API_KEY (KI_MODELL overstyrer modellen).
 // Musikk: KI-en velger sanger, og lydklippene (30 sekunder) hentes fra Apples gratis musikksøk (iTunes).
-// Bilder: OpenAI tegner bildene. Krever OPENAI_API_KEY (KI_BILDEMODELL overstyrer modellen).
+// Bilder: fotografier søkes opp på Wikimedia Commons.
+const { finnFoto } = require("./wikimedia-bilder");
 
 const TJENESTER = {
   gemini: { nokkel: "GEMINI_API_KEY", modell: "gemini-flash-latest", navn: "Google Gemini" },
@@ -10,17 +11,12 @@ const TJENESTER = {
 };
 const OPENAI_URL = () => process.env.OPENAI_BASE_URL || "https://api.openai.com/v1";
 const ITUNES_URL = () => process.env.ITUNES_URL || "https://itunes.apple.com/search";
-// Bildemodellene prøves i denne rekkefølgen. Den første som virker, blir husket.
-const BILDEMODELLER = ["gpt-image-2.6-flare", "gpt-image-2.5-flare", "gpt-image-1-mini", "gpt-image-1"];
-let virkendeBildemodell = null;
-
 function valgtTjeneste() {
   for (const [id, t] of Object.entries(TJENESTER)) {
     if (process.env[t.nokkel]) return { id, ...t, apiNokkel: process.env[t.nokkel], modell: process.env.KI_MODELL || t.modell };
   }
   return null;
 }
-const kanLageBilder = () => !!process.env.OPENAI_API_KEY;
 
 // ---------- Instruks ----------
 const TYPE_REGLER = {
@@ -31,7 +27,7 @@ const TYPE_REGLER = {
   - "svar" er svaret, og kan gjerne ta med sang og artist i parentes.
   - Ikke bruk samme sang i flere spørsmål.`,
   bit: `Bildespørsmål: et bilde blir vist bit for bit, og deltakerne skal gjette hva det viser. Hvert spørsmål har "poeng", "tekst", "svar" og "motiv".
-  - "motiv" er en detaljert beskrivelse PÅ ENGELSK av bildet som skal tegnes. Ingen bokstaver, ord, tall, logoer eller skilt i bildet. Ikke be om kjente, opphavsrettslig beskyttede figurer; beskriv heller en scene som minner om dem.
+  - "motiv" er et kort, presist navn på det som skal vises (helst offisielt navn eller engelsk navn) for søk etter fotografier på Wikimedia Commons. Velg bare motiver som kan fotograferes og normalt finnes på Commons, som virkelige steder, personer, dyr eller gjenstander. Ikke bruk filmstillbilder, logoer, oppdiktede figurer eller scener som må tegnes. Fasit må stemme med motivet.
   - "tekst" er spørsmålet, for eksempel «Hva viser bildet?».
   - "svar" er kort.`
 };
@@ -200,33 +196,6 @@ async function lastNed(url) {
   return Buffer.from(await svar.arrayBuffer());
 }
 
-// ---------- Bilder fra OpenAI ----------
-async function tegnBilde(motiv) {
-  const modeller = virkendeBildemodell ? [virkendeBildemodell]
-    : [...new Set([process.env.KI_BILDEMODELL, ...BILDEMODELLER].filter(Boolean))];
-  let sisteFeil = "";
-  for (const modell of modeller) {
-    const svar = await fetch(OPENAI_URL() + "/images/generations", {
-      method: "POST", signal: AbortSignal.timeout(180000),
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + process.env.OPENAI_API_KEY },
-      body: JSON.stringify({
-        model: modell, n: 1, size: "1536x1024", quality: "medium", output_format: "jpeg", output_compression: 85,
-        prompt: `${motiv}\n\nStyle: colourful, clear and detailed illustration with a festive Christmas feel. Fill the whole image. No text, letters, numbers, logos or signs anywhere in the image.`
-      })
-    });
-    const data = await svar.json().catch(() => ({}));
-    if (svar.ok && data.data?.[0]?.b64_json) {
-      virkendeBildemodell = modell;
-      return Buffer.from(data.data[0].b64_json, "base64");
-    }
-    sisteFeil = data.error?.message || "HTTP " + svar.status;
-    // Prøv neste modell bare når denne ikke finnes eller ikke er tilgjengelig for nøkkelen.
-    const ukjentModell = svar.status === 404 || /model|tilgang|access|verified|organization/i.test(sisteFeil);
-    if (virkendeBildemodell || !ukjentModell) break;
-  }
-  throw new Error(sisteFeil || "Ukjent feil");
-}
-
 // Kjører oppgavene med høyst «antall» samtidig.
 async function iRekke(oppgaver, antall) {
   const resultat = new Array(oppgaver.length);
@@ -245,9 +214,6 @@ async function lagSporsmal(kategorier, lagreFil, niva = "middels", enkelt = null
   const poengliste = enkelt ? [enkelt.poeng] : STANDARD_POENG;
   const t = valgtTjeneste();
   if (!t) throw new Error("Ingen KI-tjeneste er satt opp.");
-  if (kategorier.some((k) => k.type === "bit") && !kanLageBilder()) {
-    throw new Error("Bilder krever OPENAI_API_KEY på serveren.");
-  }
   const merknader = [];
   const { kategorier: fraKi } = await sporKiMedJson(t, lagInstruks(kategorier, niva, enkelt), "kategorier");
   const ferdige = kategorier.map((k, i) => {
@@ -257,7 +223,7 @@ async function lagSporsmal(kategorier, lagreFil, niva = "middels", enkelt = null
       const s = liste.find((x) => Number(x.poeng) === poeng) || liste[j] || {};
       const sp = { poeng, tekst: kort(s.tekst, 400), svar: kort(s.svar, 200) };
       if (k.type === "lyd") { sp.start = 0; sp._sang = { artist: kort(s.sang?.artist, 120), tittel: kort(s.sang?.tittel, 160) }; }
-      if (k.type === "bit") sp._motiv = kort(s.motiv, 1500) || sp.svar;
+      if (k.type === "bit") sp._motiv = kort(s.motiv, 100) || sp.svar;
       return sp;
     });
     if (sporsmal.some((s) => !s.tekst || !s.svar)) throw new Error(`KI-en laget ikke ${enkelt ? "et helt spørsmål" : "fem hele spørsmål"} til «${k.navn}». Prøv igjen.`);
@@ -304,21 +270,22 @@ Svar BARE med JSON: {"sporsmal":[${mangler.map(({ k, sp }) => `{"kategori":"${k.
     }
   }
 
-  // Bilder: tegn dem, høyst tre samtidig.
+  // Bilder: søk på Commons, høyst tre samtidig.
   const bilder = [];
   for (const k of ferdige.filter((k) => k.type === "bit")) for (const sp of k.sporsmal) bilder.push({ k, sp });
-  let bildefeil = "";
   await iRekke(bilder.map(({ k, sp }) => async () => {
-    try { sp.fil = await lagreFil(await tegnBilde(sp._motiv), ".jpg"); }
-    catch (e) {
-      bildefeil = e.message;
-      merknader.push(`Kunne ikke tegne bildet til «${k.navn}» ${sp.poeng}. Legg inn et bilde selv.`);
-    }
+    try {
+      const foto = await finnFoto(sp._motiv);
+      if (foto) {
+        sp.fil = await lagreFil(foto.bilde, ".jpg");
+        sp.bildekreditt = foto.kreditt;
+      }
+    } catch { /* Ruten får en merknad, uten å sette inn et ubekreftet bilde. */ }
+    if (!sp.fil) merknader.push(`Fant ikke et egnet fotografi til «${k.navn}» (${sp.poeng} poeng). Legg inn et bilde selv.`);
   }), 3);
-  if (bilder.length && bilder.every(({ sp }) => !sp.fil)) throw new Error("Kunne ikke tegne bildene: " + bildefeil);
 
   for (const k of ferdige) for (const sp of k.sporsmal) { delete sp._sang; delete sp._motiv; }
   return { kategorier: ferdige, merknader };
 }
 
-module.exports = { valgtTjeneste, kanLageBilder, lagSporsmal };
+module.exports = { valgtTjeneste, lagSporsmal };

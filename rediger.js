@@ -284,6 +284,12 @@ function visMedia() {
     : lydFil ? "Spillet bruker lydfilen." : "Ingen musikk er lagt inn ennå.";
   const bilde = sp.fil && !lydFil ? sp.fil : "";
   $("s-bilde-vis").innerHTML = bilde ? `<img src="${esc(bilde)}" alt="">` : `<div class="tomt-bilde">Ikke noe bilde ennå</div>`;
+  if (bilde && sp.bildekreditt) {
+    const kreditt = document.createElement("small");
+    kreditt.className = "bildekreditt";
+    kreditt.textContent = sp.bildekreditt;
+    $("s-bilde-vis").append(kreditt);
+  }
 }
 
 async function velgFil(fil, type) {
@@ -298,6 +304,7 @@ async function velgFil(fil, type) {
     const sti = await lastOpp(fil);
     if (aktivSp !== aapen) return;
     aapen.kladd.fil = sti;
+    delete aapen.kladd.bildekreditt;
     if (type === "lyd") { aktivSp.kladd.spotify = ""; $("s-spotify").value = ""; }
   } catch (e) {
     if (aktivSp === aapen) alert(e.message);
@@ -412,7 +419,7 @@ function aapneNyttBrett() {
   $("nb-felt").innerHTML = "";
   for (let i = 0; i < 5; i++) feltRad();
   $("nb-hjelp").textContent = meg.ki
-    ? "Skriv inn kategoriene. Bruk beskrivelsen til å avgrense hva KI-en skal spørre om. Trykk «✨ Lag spørsmål», så lager KI-en fem spørsmål med svar til hver kategori, fra lett (100) til vanskelig (500). Velg type til høyre: til musikk henter den lydklipp, og til bilder tegner den bildene. Det tar opptil to minutter. Les gjennom spørsmålene før dere spiller."
+    ? "Skriv inn kategoriene. Bruk beskrivelsen til å avgrense hva KI-en skal spørre om. Trykk «✨ Lag spørsmål», så lager KI-en fem spørsmål med svar til hver kategori, fra lett (100) til vanskelig (500). Velg type til høyre: til musikk henter den lydklipp, og til bilder søker den etter fotografier på Wikimedia Commons. Det tar opptil to minutter. Les gjennom spørsmålene før dere spiller."
     : "Skriv inn kategoriene. Du får et tomt brett, og så skriver du spørsmålene selv.";
   settNbStatus("");
   $("brett-modal").classList.remove("skjult");
@@ -914,6 +921,7 @@ $("s-lydfil").onchange = (e) => velgFil(e.target.files[0], "lyd");
 $("s-bildefil").onchange = (e) => velgFil(e.target.files[0], "bit");
 $("s-fjern-media").onclick = () => {
   delete aktivSp.kladd.fil;
+  delete aktivSp.kladd.bildekreditt;
   aktivSp.kladd.spotify = "";
   $("s-spotify").value = "";
   visMedia();
