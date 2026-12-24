@@ -243,6 +243,10 @@ function aapneSporsmal(k, s) {
   $("s-start").value = sp.start || "";
   $("s-lydfil").value = "";
   $("s-bildefil").value = "";
+  $("s-bildesok").open = false;
+  $("s-bildeord").value = sp.svar || "";
+  $("s-bildetreff").replaceChildren();
+  $("s-bildesok-status").textContent = "";
   $("s-lyd").classList.toggle("skjult", kat.type !== "lyd");
   $("s-bilde").classList.toggle("skjult", kat.type !== "bit");
   $("s-fjern-media").classList.toggle("skjult", kat.type === "tekst");
@@ -289,6 +293,69 @@ function visMedia() {
     kreditt.className = "bildekreditt";
     kreditt.textContent = sp.bildekreditt;
     $("s-bilde-vis").append(kreditt);
+  }
+}
+
+async function bildeKall(sti, valg) {
+  const svar = await fetch(sti, valg);
+  const resultat = await svar.json().catch(() => ({}));
+  if (!svar.ok) throw new Error(resultat.feil || "Kunne ikke hente bilder. Prøv igjen.");
+  return resultat;
+}
+
+async function sokEtterBilder() {
+  const aapen = aktivSp;
+  if (!aapen || aapen.genererer || aapen.lasterOpp || aapen.sokerBilder) return;
+  const ord = $("s-bildeord").value.trim();
+  const status = $("s-bildesok-status");
+  if (!ord) { status.textContent = "Skriv inn et søkeord først."; return; }
+  const liste = $("s-bildetreff");
+  aapen.sokerBilder = true;
+  liste.replaceChildren();
+  status.textContent = "Søker …";
+  try {
+    const { treff } = await bildeKall("/api/bildesok?" + new URLSearchParams({ q: ord, mal: MAL ? "1" : "0" }));
+    if (aktivSp !== aapen || aapen.genererer) return;
+    status.textContent = treff.length ? "Velg et bilde nedenfor." : "Ingen egnede bilder. Prøv andre søkeord, gjerne på engelsk.";
+    for (const { id, tittel, bildeUrl } of treff) {
+      const knapp = document.createElement("button");
+      knapp.type = "button";
+      knapp.className = "knapp sekundar liten";
+      const bilde = document.createElement("img");
+      bilde.src = bildeUrl;
+      bilde.alt = "";
+      bilde.loading = "lazy";
+      knapp.append(bilde, tittel, "Bruk dette bildet");
+      knapp.onclick = () => settInnBilde(aapen, id);
+      liste.append(knapp);
+    }
+  } catch (e) {
+    if (aktivSp === aapen) status.textContent = e.message;
+  } finally {
+    aapen.sokerBilder = false;
+  }
+}
+
+async function settInnBilde(aapen, id) {
+  if (aktivSp !== aapen || aapen.genererer || aapen.lasterOpp) return;
+  const status = $("s-bildesok-status");
+  aapen.lasterOpp = true;
+  status.textContent = "Henter bildet …";
+  try {
+    const { fil, bildekreditt } = await bildeKall("/api/bildevalg?" + malDel(), {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id })
+    });
+    if (aktivSp !== aapen) return;
+    aapen.kladd.fil = fil;
+    aapen.kladd.bildekreditt = bildekreditt;
+    $("s-bildefil").value = "";
+    $("s-bildetreff").replaceChildren();
+    visMedia();
+    status.textContent = "Bildet er satt inn. Velg Ferdig for å bruke det.";
+  } catch (e) {
+    if (aktivSp === aapen) status.textContent = e.message;
+  } finally {
+    aapen.lasterOpp = false;
   }
 }
 
@@ -419,7 +486,7 @@ function aapneNyttBrett() {
   $("nb-felt").innerHTML = "";
   for (let i = 0; i < 5; i++) feltRad();
   $("nb-hjelp").textContent = meg.ki
-    ? "Skriv inn kategoriene. Bruk beskrivelsen til å avgrense hva KI-en skal spørre om. Trykk «✨ Lag spørsmål», så lager KI-en fem spørsmål med svar til hver kategori, fra lett (100) til vanskelig (500). Velg type til høyre: til musikk henter den lydklipp, og til bilder søker den etter fotografier på Wikimedia Commons. Det tar opptil to minutter. Les gjennom spørsmålene før dere spiller."
+    ? "Skriv inn kategoriene. Bruk beskrivelsen til å avgrense hva KI-en skal spørre om. Trykk «✨ Lag spørsmål», så lager KI-en fem spørsmål med svar til hver kategori, fra lett (100) til vanskelig (500). Velg type til høyre: til musikk henter den lydklipp. Du velger bilder selv i hvert bildespørsmål. Det tar opptil to minutter. Les gjennom spørsmålene før dere spiller."
     : "Skriv inn kategoriene. Du får et tomt brett, og så skriver du spørsmålene selv.";
   settNbStatus("");
   $("brett-modal").classList.remove("skjult");
@@ -468,8 +535,8 @@ async function lagBrettMedKi() {
   if (!bekreftErstatt()) return;
   const boks = $("brett-modal").querySelector(".modal-boks");
   boks.classList.add("venter");
-  const medFiler = valgte.some((k) => k.type !== "tekst");
-  settNbStatus(medFiler ? "✨ Lager spørsmål, henter musikk og tegner bilder … Dette kan ta opptil to minutter." : "✨ Lager spørsmål … Dette kan ta opptil ett minutt.", "advarsel");
+  const medMusikk = valgte.some((k) => k.type === "lyd");
+  settNbStatus(medMusikk ? "✨ Lager spørsmål og henter musikk … Dette kan ta opptil to minutter." : "✨ Lager spørsmål … Dette kan ta opptil ett minutt.", "advarsel");
   try {
     const svar = await sporKi(valgte, $("nb-niva").value);
     data.kategorier = svar.kategorier.map((k, i) => ({ ...tomKategori(k.navn, k.type, k.beskrivelse ?? valgte[i]?.beskrivelse), sporsmal: k.sporsmal }));
@@ -567,7 +634,7 @@ async function kiForKategori() {
 // Bytt bare kladden i det åpne spørsmålsvinduet.
 async function kiForSporsmal() {
   const aapen = aktivSp;
-  if (!aapen || !meg.ki || aapen.genererer || aapen.lasterOpp) return;
+  if (!aapen || !meg.ki || aapen.genererer || aapen.lasterOpp || aapen.sokerBilder) return;
   const kat = data.kategorier[aapen.k];
   const poeng = Math.max(0, Number($("s-poeng").value) || 0);
   if (!Number.isSafeInteger(poeng)) return alert("Skriv inn en gyldig poengverdi.");
@@ -588,6 +655,9 @@ async function kiForSporsmal() {
     const sp = kategorier?.[0]?.sporsmal?.[0];
     if (!sp?.tekst || !sp?.svar) throw new Error("KI-en ga ikke et fullstendig spørsmål.");
     aapen.kladd = sp;
+    $("s-bildeord").value = sp.svar || "";
+    $("s-bildetreff").replaceChildren();
+    $("s-bildesok-status").textContent = "";
     $("s-tekst").value = sp.tekst;
     $("s-svar").value = sp.svar;
     visKilde();
@@ -919,6 +989,10 @@ $("s-spotify").onchange = () => {
 };
 $("s-lydfil").onchange = (e) => velgFil(e.target.files[0], "lyd");
 $("s-bildefil").onchange = (e) => velgFil(e.target.files[0], "bit");
+$("s-sok-bilder").onclick = sokEtterBilder;
+$("s-bildeord").onkeydown = (e) => {
+  if (e.key === "Enter") { e.preventDefault(); sokEtterBilder(); }
+};
 $("s-fjern-media").onclick = () => {
   delete aktivSp.kladd.fil;
   delete aktivSp.kladd.bildekreditt;

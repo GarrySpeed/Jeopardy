@@ -18,6 +18,7 @@ const path = require("path");
 const crypto = require("crypto");
 const { exec } = require("child_process");
 const ki = require("./ki");
+const { sokBilder, hentBilde } = require("./wikimedia-bilder");
 const KI_PER_DOGN = Number(process.env.KI_PER_DOGN) || 50;   // ganger per døgn med KI (sperre mot uventet regning)
 
 const PAA_RAILWAY = !!process.env.RAILWAY_ENVIRONMENT;
@@ -477,6 +478,34 @@ async function api(req, res, sti) {
         return svarJson(res, 200, { ok: true });
       }
       return svarJson(res, 405, { feil: "Ikke støttet." });
+    }
+    if ((sti === "/api/bildesok" && req.method === "GET") || (sti === "/api/bildevalg" && req.method === "POST")) {
+      if (mal ? !admin : !bruker) return nekt("Du må logge inn.");
+      if (forMangeForsok("bilder:" + bruker, 45, 10)) {
+        return svarJson(res, 429, { feil: "For mange bildeoppslag. Prøv igjen om noen minutter." });
+      }
+      try {
+        if (sti === "/api/bildesok") {
+          const ord = (url.searchParams.get("q") || "").trim();
+          if (!ord || ord.length > 100) return svarJson(res, 400, { feil: "Skriv et søkeord på opptil 100 tegn." });
+          return svarJson(res, 200, { treff: await sokBilder(ord) });
+        }
+        const data = await lesJsonKropp(req, 1024);
+        const id = data?.id;
+        if (!Number.isSafeInteger(id) || id <= 0) return svarJson(res, 400, { feil: "Velg et bilde fra trefflisten." });
+        const foto = await hentBilde(id);
+        if (!foto) return svarJson(res, 404, { feil: "Bildet kunne ikke hentes. Velg et annet treff." });
+        const mappe = mal ? OPPLASTET : brukerMappe(bruker);
+        if (!mal && mappeStorrelse(mappe) + foto.bilde.length > KVOTE) {
+          return svarJson(res, 413, { feil: "Du har brukt opp plassen til opplastede filer." });
+        }
+        fs.mkdirSync(mappe, { recursive: true });
+        const navn = crypto.randomBytes(8).toString("hex") + ".jpg";
+        fs.writeFileSync(path.join(mappe, navn), foto.bilde);
+        return svarJson(res, 200, { fil: "media/opplastet/" + (mal ? "" : bruker + "/") + navn, bildekreditt: foto.kreditt });
+      } catch {
+        return svarJson(res, 502, { feil: "Kunne ikke hente bildetreffet nå. Prøv igjen." });
+      }
     }
     if (sti === "/api/opplasting" && req.method === "POST") {
       if (mal ? !admin : !bruker) return nekt("Du må logge inn.");

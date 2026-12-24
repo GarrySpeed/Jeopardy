@@ -178,6 +178,13 @@
       <div id="s-bilde" class="medie-del">
         <h3>🖼 Bilde</h3>
         <div id="s-bilde-vis"></div>
+        <details id="s-bildesok">
+          <summary>Søk etter bilde på nettet</summary>
+          <label>Søkeord på Wikimedia Commons <input type="search" id="s-bildeord" maxlength="100"></label>
+          <button type="button" id="s-sok-bilder" class="knapp sekundar liten">Søk etter bilde</button>
+          <p id="s-bildesok-status" class="medie-status" role="status"></p>
+          <div id="s-bildetreff" class="bildetreff"></div>
+        </details>
         <label>Velg bilde fra PC-en <input type="file" id="s-bildefil" accept="image/*"></label>
         <p class="medie-status">Du kan også dra et bilde inn i dette vinduet.</p>
       </div>

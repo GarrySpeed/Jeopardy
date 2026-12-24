@@ -1,8 +1,6 @@
 // Lager Jeopardy-spørsmål med en KI-tjeneste.
 // Tekst: GEMINI_API_KEY, ANTHROPIC_API_KEY eller OPENAI_API_KEY (KI_MODELL overstyrer modellen).
 // Musikk: KI-en velger sanger, og lydklippene (30 sekunder) hentes fra Apples gratis musikksøk (iTunes).
-// Bilder: fotografier søkes opp på Wikimedia Commons.
-const { finnFoto } = require("./wikimedia-bilder");
 
 const TJENESTER = {
   gemini: { nokkel: "GEMINI_API_KEY", modell: "gemini-flash-latest", navn: "Google Gemini" },
@@ -26,8 +24,8 @@ const TYPE_REGLER = {
   - "tekst" er det deltakerne skal svare på, for eksempel «Hvilken film er denne sangen fra?» eller «Hvem synger?». Ikke skriv sangtittelen eller artisten i "tekst".
   - "svar" er svaret, og kan gjerne ta med sang og artist i parentes.
   - Ikke bruk samme sang i flere spørsmål.`,
-  bit: `Bildespørsmål: et bilde blir vist bit for bit, og deltakerne skal gjette hva det viser. Hvert spørsmål har "poeng", "tekst", "svar" og "motiv".
-  - "motiv" er et kort, presist navn på det som skal vises (helst offisielt navn eller engelsk navn) for søk etter fotografier på Wikimedia Commons. Velg bare motiver som kan fotograferes og normalt finnes på Commons, som virkelige steder, personer, dyr eller gjenstander. Ikke bruk filmstillbilder, logoer, oppdiktede figurer eller scener som må tegnes. Fasit må stemme med motivet.
+  bit: `Bildespørsmål: et bilde blir vist bit for bit, og deltakerne skal gjette hva det viser. Hvert spørsmål har "poeng", "tekst" og "svar".
+  - Velg et tema som kan illustreres med et bilde. Spilllederen velger bildet selv.
   - "tekst" er spørsmålet, for eksempel «Hva viser bildet?».
   - "svar" er kort.`
 };
@@ -69,7 +67,7 @@ ${enkelt ? "Ikke gjenta eksisterende spørsmål eller svar: " + JSON.stringify(e
 ${typer}
 
 Regler for alle:
-- Skriv på norsk bokmål (bortsett fra "motiv").
+- Skriv på norsk bokmål.
 - Bruk emneavgrensningen for kategorien når den er oppgitt.
 ${enkelt ? "" : "- Spørsmålene har poengene 100, 200, 300, 400 og 500, og blir vanskeligere for hvert trinn."}
 - Bruk bare fakta som du er helt sikker på. Unngå tall og årstall som er usikre.
@@ -223,7 +221,6 @@ async function lagSporsmal(kategorier, lagreFil, niva = "middels", enkelt = null
       const s = liste.find((x) => Number(x.poeng) === poeng) || liste[j] || {};
       const sp = { poeng, tekst: kort(s.tekst, 400), svar: kort(s.svar, 200) };
       if (k.type === "lyd") { sp.start = 0; sp._sang = { artist: kort(s.sang?.artist, 120), tittel: kort(s.sang?.tittel, 160) }; }
-      if (k.type === "bit") sp._motiv = kort(s.motiv, 100) || sp.svar;
       return sp;
     });
     if (sporsmal.some((s) => !s.tekst || !s.svar)) throw new Error(`KI-en laget ikke ${enkelt ? "et helt spørsmål" : "fem hele spørsmål"} til «${k.navn}». Prøv igjen.`);
@@ -270,21 +267,7 @@ Svar BARE med JSON: {"sporsmal":[${mangler.map(({ k, sp }) => `{"kategori":"${k.
     }
   }
 
-  // Bilder: søk på Commons, høyst tre samtidig.
-  const bilder = [];
-  for (const k of ferdige.filter((k) => k.type === "bit")) for (const sp of k.sporsmal) bilder.push({ k, sp });
-  await iRekke(bilder.map(({ k, sp }) => async () => {
-    try {
-      const foto = await finnFoto(sp._motiv);
-      if (foto) {
-        sp.fil = await lagreFil(foto.bilde, ".jpg");
-        sp.bildekreditt = foto.kreditt;
-      }
-    } catch { /* Ruten får en merknad, uten å sette inn et ubekreftet bilde. */ }
-    if (!sp.fil) merknader.push(`Fant ikke et egnet fotografi til «${k.navn}» (${sp.poeng} poeng). Legg inn et bilde selv.`);
-  }), 3);
-
-  for (const k of ferdige) for (const sp of k.sporsmal) { delete sp._sang; delete sp._motiv; }
+  for (const k of ferdige) for (const sp of k.sporsmal) delete sp._sang;
   return { kategorier: ferdige, merknader };
 }
 
